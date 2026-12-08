@@ -104,7 +104,7 @@ add_project_arguments(global_c_args, language: 'c')
 gnome = import('gnome')
 i18n = import('i18n')
 
-dconf_dep = dependency('dconf', version: '>= 0.49')
+dconf_dep = dependency('dconf', version: '>= 0.40')
 glib_dep = dependency('glib-2.0', version: glib_ver_cmp)
 gio_dep = dependency('gio-2.0', version: glib_ver_cmp)
 gobject_dep = dependency('gobject-2.0', version: glib_ver_cmp)
@@ -130,7 +130,7 @@ libhandy_dep = dependency(
   default_options: ['introspection=disabled'],
 )
 libsystemd_dep = dependency('libsystemd', 'libelogind', version: '>= 241')
-libsoup_dep = dependency('libsoup-3.0', version: '>= 3.6.6')
+libsoup_dep = dependency('libsoup-3.0', version: '>= 3.6')
 wayland_client_dep = dependency('wayland-client', version: '>=1.14')
 wayland_protos_dep = dependency('wayland-protocols', version: '>=1.12')
 xkbcommon_dep = dependency('xkbcommon')

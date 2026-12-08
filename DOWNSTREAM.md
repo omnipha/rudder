@@ -13,8 +13,8 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
 
 ## Deviations from upstream
 
-- README, `DOWNSTREAM.md`, `AGENTS.md` are Omnipha-specific; no code changes yet.
-- No functional code changes yet. Record every future deviation here.
+- README, `DOWNSTREAM.md`, `AGENTS.md` are Omnipha-specific.
+- `meson.build`: relax `dconf` from `>= 0.49` to `>= 0.40` and `libsoup-3.0` from `>= 3.6.6` to `>= 3.6` for Debian trixie compatibility.
 
 ## Following upstream
 
