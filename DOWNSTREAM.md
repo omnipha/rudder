@@ -15,6 +15,7 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
 
 - README, `DOWNSTREAM.md`, `AGENTS.md` are Omnipha-specific.
 - `meson.build`: relax `dconf` from `>= 0.49` to `>= 0.40` and `libsoup-3.0` from `>= 3.6.6` to `>= 3.6` for Debian trixie compatibility.
+- Host `/opt/omnipha` chroot build recipe builds with `-Dgtk_doc=false -Dman=false -Duim=disabled -Dgovarnam=disabled -Dsystemd_user_unit_dir=/opt/omnipha/lib/systemd/user` against `hunspell` only (`presage` omitted to avoid unused runtime dependencies and `test-completer-presage` timeout under `qemu-user-aarch64`).
 
 ## Following upstream
 
