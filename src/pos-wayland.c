@@ -183,6 +183,11 @@ pos_wayland_constructed (GObject *object)
   G_OBJECT_CLASS (pos_wayland_parent_class)->constructed (object);
 
   gdk_display = gdk_display_get_default ();
+  if (!GDK_IS_WAYLAND_DISPLAY (gdk_display)) {
+    g_debug ("Non-Wayland display, skipping Wayland registry setup");
+    return;
+  }
+
   self->display = gdk_wayland_display_get_wl_display (gdk_display);
 
   if (self->display == NULL)
