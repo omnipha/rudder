@@ -25,6 +25,8 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
   - Skip `dh_installman` when `nodoc` build profile is active, pass `-Dsystemd_user_unit_dir=/usr/lib/systemd/user` (matching `debian/rudder.install`), and honor `nocheck` (`-Dtests=false`).
   - Raise `Phosh-OSK` `update-alternatives` priority in `debian/rudder.alternatives` from 30 to 60 so `rudder` takes precedence over `squeekboard` (50) while remaining removable.
 
+- `src/pos-input-surface.c`, `src/contrib/layersurface.c`, `src/pos-input-method.c`, `src/pos-virtual-keyboard.c`: track `delayed_init` timer to avoid post-destroy UAF, settle hidden unmapped visibility immediately, map on `SetVisible(true)` without stalling 400 ms on an unmapped frame clock, and guard `priv->layer_surface == NULL` / non-Wayland surfaces for tests (`omnipha/rudder#10`, refs `omnipha/linux-samsung-s21-exynos2100#70`).
+
 ## Following upstream
 
 Upstream is not merged automatically. Look at upstream releases and security fixes, and port what is needed by hand. Note the upstream version or commit in the commit message.

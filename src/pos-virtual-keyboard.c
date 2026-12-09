@@ -72,8 +72,10 @@ pos_virtual_keyboard_constructed (GObject *object)
 
   G_OBJECT_CLASS (pos_virtual_keyboard_parent_class)->constructed (object);
 
-  self->virtual_keyboard = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard (
-    self->virtual_keyboard_manager, self->wl_seat);
+  if (self->virtual_keyboard_manager && self->wl_seat) {
+    self->virtual_keyboard = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard (
+      self->virtual_keyboard_manager, self->wl_seat);
+  }
 }
 
 
@@ -141,6 +143,8 @@ pos_virtual_keyboard_press (PosVirtualKeyboard *self, guint keycode)
   guint millis;
 
   g_return_if_fail (POS_IS_VIRTUAL_KEYBOARD (self));
+  if (!self->virtual_keyboard)
+    return;
 
   millis = (guint)g_timer_elapsed (self->timer, NULL) * 1000;
   zwp_virtual_keyboard_v1_key (self->virtual_keyboard, millis, keycode,
@@ -154,6 +158,9 @@ pos_virtual_keyboard_release (PosVirtualKeyboard *self, guint keycode)
   guint millis;
 
   g_return_if_fail (POS_IS_VIRTUAL_KEYBOARD (self));
+  if (!self->virtual_keyboard)
+    return;
+
   millis = (guint)g_timer_elapsed (self->timer, NULL) * 1000;
   zwp_virtual_keyboard_v1_key (self->virtual_keyboard, millis, keycode,
                                WL_KEYBOARD_KEY_STATE_RELEASED);
@@ -167,6 +174,8 @@ pos_virtual_keyboard_set_modifiers (PosVirtualKeyboard             *self,
                                     PosVirtualKeyboardModifierFlags locked)
 {
   g_return_if_fail (POS_IS_VIRTUAL_KEYBOARD (self));
+  if (!self->virtual_keyboard)
+    return;
 
   zwp_virtual_keyboard_v1_modifiers (self->virtual_keyboard,
                                      depressed, locked, latched, 0 /* TBD */);
@@ -188,6 +197,8 @@ pos_virtual_keyboard_set_keymap (PosVirtualKeyboard *self, const char *keymap)
 
   g_return_if_fail (POS_IS_VIRTUAL_KEYBOARD (self));
   g_return_if_fail (keymap);
+  if (!self->virtual_keyboard)
+    return;
 
   size = strlen (keymap);
   fd = phosh_create_shm_file (size);
