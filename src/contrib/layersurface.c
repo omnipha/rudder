@@ -84,6 +84,9 @@ layer_surface_configure (void                         *data,
 
   g_return_if_fail (PHOSH_IS_LAYER_SURFACE (self));
   priv = phosh_layer_surface_get_instance_private (self);
+  if (!priv->layer_surface || priv->layer_surface != surface)
+    return;
+
   gtk_window_resize (GTK_WINDOW (self), width, height);
   zwlr_layer_surface_v1_ack_configure (surface, serial);
 
@@ -277,8 +280,10 @@ phosh_layer_surface_realize (GtkWidget *widget)
   GTK_WIDGET_CLASS (phosh_layer_surface_parent_class)->realize (widget);
 
   gdk_window = gtk_widget_get_window (GTK_WIDGET (self));
-  gdk_wayland_window_set_use_custom_surface (gdk_window);
-  priv->wl_surface = gdk_wayland_window_get_wl_surface (gdk_window);
+  if (GDK_IS_WAYLAND_WINDOW (gdk_window)) {
+    gdk_wayland_window_set_use_custom_surface (gdk_window);
+    priv->wl_surface = gdk_wayland_window_get_wl_surface (gdk_window);
+  }
 
   gtk_window_set_decorated (GTK_WINDOW (self), FALSE);
 }
@@ -299,9 +304,13 @@ phosh_layer_surface_map (GtkWidget *widget)
     GdkWindow *gdk_window;
 
     gdk_window = gtk_widget_get_window (GTK_WIDGET (self));
-    gdk_wayland_window_set_use_custom_surface (gdk_window);
-    priv->wl_surface = gdk_wayland_window_get_wl_surface (gdk_window);
+    if (GDK_IS_WAYLAND_WINDOW (gdk_window)) {
+      gdk_wayland_window_set_use_custom_surface (gdk_window);
+      priv->wl_surface = gdk_wayland_window_get_wl_surface (gdk_window);
+    }
   }
+  if (!priv->layer_shell || !priv->wl_surface)
+    return;
   g_debug ("Mapped %p, namespace: %s", priv->wl_surface, priv->namespace);
 
   priv->layer_surface = zwlr_layer_shell_v1_get_layer_surface (priv->layer_shell,
@@ -614,7 +623,7 @@ phosh_layer_surface_set_size (PhoshLayerSurface *self, int width, int height)
   if (height != -1)
     priv->height = height;
 
-  if (gtk_widget_get_mapped (GTK_WIDGET (self))) {
+  if (priv->layer_surface) {
     zwlr_layer_surface_v1_set_size (priv->layer_surface, priv->width, priv->height);
   }
 

@@ -176,6 +176,7 @@ struct _PosInputSurface {
   gboolean                    layout_overriden;
   /* Keymap handling */
   guint                       keymap_delayed_id;
+  guint                       delayed_init_id;
 };
 
 
@@ -1595,6 +1596,7 @@ static void on_input_setting_changed (PosInputSurface *self, const char *key, GS
 static void
 delayed_init (PosInputSurface *self)
 {
+  self->delayed_init_id = 0;
   pos_vk_driver_key_press_gdk (self->keyboard_driver, GDK_KEY_BackSpace, 0);
 }
 
@@ -1637,7 +1639,7 @@ pos_input_surface_constructed (GObject *object)
   /* Work around https://gitlab.gnome.org/GNOME/gtk/-/merge_requests/5628 by
      sending at least one key press to the shell so we have a serial */
   if (!input_serial_sent) {
-    g_timeout_add_seconds_once (1, (GSourceOnceFunc)delayed_init, self);
+    self->delayed_init_id = g_timeout_add_seconds_once (1, (GSourceOnceFunc)delayed_init, self);
     input_serial_sent = TRUE;
   }
 }
@@ -1667,6 +1669,7 @@ pos_input_surface_finalize (GObject *object)
   g_clear_handle_id (&self->animation.id, g_source_remove);
   g_clear_handle_id (&self->bs_repeat_id, g_source_remove);
   g_clear_handle_id (&self->keymap_delayed_id, g_source_remove);
+  g_clear_handle_id (&self->delayed_init_id, g_source_remove);
 
   g_clear_object (&self->speech_input);
   g_clear_object (&self->logind_session);
@@ -2504,6 +2507,13 @@ pos_input_surface_set_visible (PosInputSurface *self, gboolean visible)
   self->surface_visible = visible;
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_SURFACE_VISIBLE]);
 
+  if (!visible && !gtk_widget_get_visible (GTK_WIDGET (self))) {
+    g_clear_handle_id (&self->animation.id, g_source_remove);
+    self->animation.show = FALSE;
+    self->animation.progress = 1.0;
+    return;
+  }
+
   self->animation.show = visible;
   self->animation.last_frame = -1;
   self->animation.progress =
@@ -2512,6 +2522,9 @@ pos_input_surface_set_visible (PosInputSurface *self, gboolean visible)
   g_clear_handle_id (&self->animation.id, g_source_remove);
   self->animation.id = g_timeout_add_once (400, on_animation_timeout, self);
   gtk_widget_add_tick_callback (GTK_WIDGET (self), animate_cb, NULL, NULL);
+
+  if (visible && !gtk_widget_get_visible (GTK_WIDGET (self)))
+    pos_input_surface_move (self);
 }
 
 
