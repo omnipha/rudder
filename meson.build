@@ -1,5 +1,5 @@
 project(
-  'phosh-osk-stevia',
+  'rudder',
   'c',
   version: '0.59.0',
   license: 'GPLv3+',
@@ -168,9 +168,10 @@ have_memfd_create = cc.has_function(
 )
 
 config_h = configuration_data()
-config_h.set_quoted('GETTEXT_PACKAGE', 'phosh-osk-stevia')
+config_h.set_quoted('GETTEXT_PACKAGE', 'rudder')
 config_h.set_quoted('LOCALEDIR', localedir)
 config_h.set_quoted('WORD_LIST', get_option('wordlist'))
+config_h.set_quoted('RUDDER_VERSION', meson.project_version())
 config_h.set_quoted('PHOSH_OSK_STEVIA_VERSION', meson.project_version())
 config_h.set_quoted('POS_APP_ID', app_id)
 config_h.set('POS_HAVE_FZF', fzf.found())

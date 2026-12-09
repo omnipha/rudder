@@ -1,24 +1,25 @@
-.. _phosh-osk-stevia(1):
+.. _rudder(1):
 
-================
-phosh-osk-stevia
-================
+======
+rudder
+======
 
--------------------------------
-An on-screen keyboard for Phosh
--------------------------------
+------------------------------
+An on-screen keyboard for Deck
+------------------------------
 
 SYNOPSIS
 --------
-|   **phosh-osk-stevia** [OPTIONS...]
+|   **rudder** [OPTIONS...]
 
 
 DESCRIPTION
 -----------
 
-``phosh-osk-stevia`` is an on-screen keyboard (OSK) for Phosh.
+``rudder`` is an on-screen keyboard (OSK) for Deck (renamed from
+upstream ``phosh-osk-stevia``).
 
-``phosh-osk-stevia`` has two modes of operation. If the application
+``rudder`` has two modes of operation. If the application
 supports and uses ``text-input-unstable-v3``, the Wayland compositor
 will use the ``input-method-unstable-v2`` protocol to interact with
 the OSK. This allows it to:
@@ -50,7 +51,7 @@ OPTIONS
    requests it. This also unregisters the Wayland input-method-v1
    interface so that another OSK can act as the input method.
    If the name becomes available again, it is grabbed again and
-   phosh-osk-stevia registers itself as input method again.
+   rudder registers itself as input method again.
 
 ``-v``, ``--version``
    Show version information.
@@ -59,8 +60,8 @@ OPTIONS
 SETUP
 -----
 
-In order to be used by Phosh as the on-screen keyboard,
-phosh-osk-stevia needs to be started from the
+In order to be used by Deck as the on-screen keyboard,
+rudder needs to be started from the
 `/usr/share/applications/sm.puri.OSK0.desktop` desktop file. On Debian
 systems this can be achieved by running:
 
@@ -68,13 +69,13 @@ systems this can be achieved by running:
 
    update-alternatives --config Phosh-OSK
 
-as root and selecting the entry ending in ``mobi.phosh.Stevia.desktop``.
+as root and selecting the entry ending in ``rudder.desktop``.
 
 
 CONFIGURATION
 -------------
 
-``phosh-osk-stevia`` is configured via GSettings. This includes
+``rudder`` is configured via GSettings. This includes
 configuration of the loaded layouts from
 ``org.gnome.desktop.input-sources`` via the ``sources`` and
 ``xkb-options`` keys, whether the OSK is enabled at all via the
@@ -95,7 +96,7 @@ distributions. If unsure check via:
 WORD COMPLETION
 ^^^^^^^^^^^^^^^
 
-``phosh-osk-stevia`` has support for word completion and correction via various
+``rudder`` has support for word completion and correction via various
 completers (see below). It has several modes of operation represented
 by flags that can be combined:
 
@@ -124,14 +125,14 @@ Note that completion is always disabled when
 
 - No usable completers are found on startup
 - Terminal or emoji layout is in use
-- The application doesn't support text-input so ``phosh-osk-stevia`` is
+- The application doesn't support text-input so ``rudder`` is
   falling back virtual-keyboard mode
 
 
 AVAILABLE COMPLETERS
 ####################
 
-The available completers depend on how ``phosh-osk-stevia`` was
+The available completers depend on how ``rudder`` was
 built. Currently available completers include:
 
   - ``hunspell``: word correction based on the Hunspell library
@@ -148,7 +149,7 @@ The default word completer is selected via the
 
   gsettings set mobi.phosh.osk.Completers default hunspell
 
-You need to restart ``phosh-osk-stevia`` for the new default completer
+You need to restart ``rudder`` for the new default completer
 to become active.
 
 
@@ -182,14 +183,14 @@ file and expects the executable to output possible completions on
 standard output. The executable to invoke is configured via the
 ``command`` key of the ``mobi.phosh.osk.Completers.Pipe``  GSetting schema.
 It defaults to ``cat``. This can be used to experiment with different
-completion patterns without having to modify ``phosh-osk-stevia``
+completion patterns without having to modify ``rudder``
 itself.
 
 ::
 
   gsettings set mobi.phosh.osk.Completers.Pipe command 'wc -c'
 
-You need to restart ``phosh-osk-stevia`` for the new command to become
+You need to restart ``rudder`` for the new command to become
 active. A commonly used executable is swipeGuess:
 https://git.sr.ht/~earboxer/swipeGuess
 
@@ -248,7 +249,7 @@ They can be enabled via the ``mobi.phosh.osk`` ``sources`` GSetting.
 
 TERMINAL SHORTCUTS
 ^^^^^^^^^^^^^^^^^^
-``phosh-osk-stevia`` can provide a row of keyboard shortcuts on the
+``rudder`` can provide a row of keyboard shortcuts on the
 terminal layout. These are configured via the ``shortcuts`` GSetting:
 
 ::
@@ -350,7 +351,7 @@ To enable both of these features you can use:
 ENVIRONMENT VARIABLES
 ---------------------
 
-``phosh-osk-stevia`` honors the following environment variables for debugging purposes:
+``rudder`` honors the following environment variables for debugging purposes:
 
 - ``POS_DEBUG``: A comma-separated list of flags:
 
@@ -359,7 +360,7 @@ ENVIRONMENT VARIABLES
   - ``force-completion``: Force text completion to ignore the `completion-mode` GSetting.
 - ``POS_TEST_LAYOUT``: Load the given layout instead of the ones configured via GSetting.
 - ``POS_TEST_COMPLETER``: Use the given completer instead of the configured ones.
-  The available values depend on how phosh-osk-stevia was built (see above).
+  The available values depend on how rudder was built (see above).
 - ``G_MESSAGES_DEBUG``, ``G_DEBUG`` and other environment variables supported
   by glib. https://docs.gtk.org/glib/running.html
 - ``GTK_DEBUG`` and other environment variables supported by GTK, see
@@ -369,7 +370,7 @@ DBUS INTERFACE
 --------------
 
 Folding and unfolding of the keyboard is handled automatically via
-Wayland protocols as described above. On top of that Stevia implements
+Wayland protocols as described above. On top of that rudder implements
 Phosh's DBus interface. This allows Phosh to detect the keyboard's
 current state and to show or hide the OSK, overriding the current
 applications.

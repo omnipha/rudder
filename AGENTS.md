@@ -3,7 +3,7 @@
 Org-wide rules: https://github.com/omnipha/.github/blob/main/AGENTS.md. English only, facts and commands, one fix per PR, `git commit -s`, never force-push shared branches.
 
 ## What this is
-rudder: Omnipha fork of stevia v0.59.0 (on-screen keyboard). Binary: `phosh-osk-stevia`. Build system: meson.
+rudder: Omnipha fork of stevia v0.59.0 (on-screen keyboard). Binary: `rudder` (renamed from `phosh-osk-stevia`). Build system: meson.
 
 ## Build and test
 ```sh
@@ -18,5 +18,5 @@ xvfb-run meson test -C _build
 - Record every deviation from upstream in `DOWNSTREAM.md`.
 - Keep copyright notices and license headers of existing files.
 - New files: SPDX header, same license as the project (GPL-3.0-or-later).
-- Do not rename source, binary or package names without an issue that covers the whole three-repo set (deck, keel, rudder).
+- Binary, meson project, systemd unit, and Debian packages renamed to `rudder` (`omnipha/rudder#1`).
 - No history from upstream is kept; do not force-push `main`.

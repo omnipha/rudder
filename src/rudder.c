@@ -8,7 +8,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "phosh-osk-stevia"
+#define G_LOG_DOMAIN "rudder"
 
 #include "pos-config.h"
 #include "pos.h"
@@ -30,7 +30,7 @@
 static void G_GNUC_NORETURN
 print_version (void)
 {
-  g_message ("Stevia %s\n", PHOSH_OSK_STEVIA_VERSION);
+  g_message ("Rudder %s\n", RUDDER_VERSION);
   exit (0);
 }
 
@@ -102,7 +102,7 @@ main (int argc, char *argv[])
     { NULL, 0, 0, G_OPTION_ARG_NONE, NULL, NULL, NULL }
   };
 
-  opt_context = g_option_context_new ("- A OSK for phosh");
+  opt_context = g_option_context_new ("- An OSK for Deck");
   g_option_context_add_main_entries (opt_context, options, NULL);
   if (!g_option_context_parse (opt_context, &argc, &argv, &err)) {
     g_warning ("%s", err->message);

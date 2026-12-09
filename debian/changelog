@@ -1,3 +1,11 @@
+rudder (0.59.0-1) experimental; urgency=medium
+
+  * Rename source, binary, systemd unit, and Debian packaging from
+    phosh-osk-stevia to rudder (omnipha/rudder#1) with
+    Provides/Replaces/Conflicts compatibility.
+
+ -- Omnipha <dev@omnipha.invalid>  Wed, 09 Dec 2026 08:30:00 +0100
+
 phosh-osk-stevia (0.59.0) experimental; urgency=medium
 
   [ Guido Günther ]

@@ -316,7 +316,10 @@ pos_completer_presage_set_language (PosCompleter *completer,
   g_clear_pointer (&dbpath, g_free);
 
   /* presage example uses a single file, we use one file per language */
-  dbdir = g_build_path ("/", g_get_user_data_dir (), "phosh-osk-stevia", NULL);
+  dbdir = g_build_path ("/", g_get_user_data_dir (), "rudder", NULL);
+  old_dbdir = g_build_path ("/", g_get_user_data_dir (), "phosh-osk-stevia", NULL);
+
+  maybe_migrate_data (dbdir, old_dbdir);
   old_dbdir = g_build_path ("/", g_get_user_data_dir (), "phosh-osk-stub", NULL);
 
   maybe_migrate_data (dbdir, old_dbdir);

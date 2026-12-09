@@ -8,8 +8,7 @@ rudder is part of a three-repo set: [deck](https://github.com/omnipha/deck) (she
 
 ## Status
 
-- Imported from upstream v0.59.0 as a single commit, no code changes yet.
-- Source, binary and package names are still the upstream names (`phosh-osk-stevia`); renaming is planned.
+- Renamed from upstream `phosh-osk-stevia` to `rudder` (`omnipha/rudder#1`).
 - Origin, credits and deviations: [DOWNSTREAM.md](DOWNSTREAM.md).
 
 ## Build
@@ -30,7 +29,7 @@ Start deck first, then:
 _build/run --replace
 ```
 
-`--replace` temporarily replaces a running instance. Word completion and speech input are described in `doc/phosh-osk-stevia.rst`.
+`--replace` temporarily replaces a running instance. Word completion and speech input are described in `doc/rudder.rst`.
 
 ## Layout
 
