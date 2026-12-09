@@ -294,13 +294,11 @@ pos_input_method_constructed (GObject *object)
 {
   PosInputMethod *self = POS_INPUT_METHOD(object);
 
-  g_assert (self->seat);
-  g_assert (self->manager);
-  g_assert (self->seat && self->manager);
-
-  self->input_method = zwp_input_method_manager_v2_get_input_method (self->manager,
-                                                                       self->seat);
-  zwp_input_method_v2_add_listener (self->input_method, &input_method_listener, self);
+  if (self->manager && self->seat) {
+    self->input_method = zwp_input_method_manager_v2_get_input_method (self->manager,
+                                                                         self->seat);
+    zwp_input_method_v2_add_listener (self->input_method, &input_method_listener, self);
+  }
 
   G_OBJECT_CLASS (pos_input_method_parent_class)->constructed (object);
 }
@@ -521,6 +519,9 @@ pos_input_method_get_serial (PosInputMethod *self)
 void
 pos_input_method_send_string (PosInputMethod *self, const char *string, gboolean commit)
 {
+  if (!self->input_method)
+    return;
+
   zwp_input_method_v2_commit_string (self->input_method, string);
   if (commit)
     pos_input_method_commit (self);
@@ -540,6 +541,9 @@ void
 pos_input_method_send_preedit (PosInputMethod *self, const char *preedit,
                                guint cstart, guint cend, gboolean commit)
 {
+  if (!self->input_method)
+    return;
+
   zwp_input_method_v2_set_preedit_string (self->input_method, preedit, cstart, cend);
   if (commit)
     pos_input_method_commit (self);
@@ -560,6 +564,9 @@ pos_input_method_delete_surrounding_text (PosInputMethod *self,
                                           guint after_length,
                                           gboolean commit)
 {
+  if (!self->input_method)
+    return;
+
   zwp_input_method_v2_delete_surrounding_text (self->input_method, before_length, after_length);
   if (commit)
     pos_input_method_commit (self);
@@ -576,5 +583,8 @@ pos_input_method_delete_surrounding_text (PosInputMethod *self,
 void
 pos_input_method_commit (PosInputMethod *self)
 {
+  if (!self->input_method)
+    return;
+
   zwp_input_method_v2_commit (self->input_method, self->serial);
 }
