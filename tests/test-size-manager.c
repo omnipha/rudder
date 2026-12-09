@@ -203,6 +203,24 @@ test_size_manager_portrait_osk_scale_up_l5_at_200 (void)
 }
 
 
+/* Low-DPI portrait panel (e.g. simpledrm 96-DPI fallback): never shrink below default height */
+static void
+test_size_manager_portrait_osk_low_dpi_no_shrink (void)
+{
+  g_autoptr (PosOutput) output = g_object_new (POS_TYPE_OUTPUT, NULL);
+  guint height, dz;
+
+  pos_output_set_logical_width (output, 480);
+  pos_output_set_logical_height (output, 1029);
+  pos_output_set_physical_width (output, 381);
+  pos_output_set_physical_height (output, 817);
+
+  g_assert_true (pos_output_is_portrait (output));
+  height = calc_height (output, &dz, ALL_FLAGS);
+  g_assert_cmpint (height, ==, POS_INPUT_SURFACE_DEFAULT_HEIGHT);
+}
+
+
 int
 main (int argc, char *argv[])
 {
@@ -231,6 +249,8 @@ main (int argc, char *argv[])
                    test_size_manager_portrait_osk_scale_up_op6t_at_250);
   g_test_add_func ("/pos/size-manager/portrait/osk/scale_up/l5@200",
                    test_size_manager_portrait_osk_scale_up_l5_at_200);
+  g_test_add_func ("/pos/size-manager/portrait/osk/low_dpi_no_shrink",
+                   test_size_manager_portrait_osk_low_dpi_no_shrink);
 
   return g_test_run ();
 }
