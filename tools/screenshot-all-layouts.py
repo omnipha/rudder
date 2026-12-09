@@ -21,8 +21,8 @@ import sys
 import time
 
 
-def spawn_phoc(phoc_ini, bg):
-    compositor = 'phoc'
+def spawn_compositor(phoc_ini, bg):
+    compositor = 'keel'
     try:
         p = subprocess.Popen(
             [compositor, "-C", phoc_ini],
@@ -113,11 +113,11 @@ def main(argv):
         "-o", "--output-dir", action="store", default="_build/screenshots/360x720@1"
     )
     parser.add_argument(
-        "-b", "--binary", action="store", default="_build/src/phosh-osk-stevia"
+        "-b", "--binary", action="store", default="_build/src/rudder"
     )
     args = parser.parse_args(argv[1:])
 
-    p_compositor = spawn_phoc(args.phoc_ini, args.background_image)
+    p_compositor = spawn_compositor(args.phoc_ini, args.background_image)
     if p_compositor is None:
         return 1
 

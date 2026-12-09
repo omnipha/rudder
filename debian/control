@@ -1,4 +1,4 @@
-Source: phosh-osk-stevia
+Source: rudder
 Section: x11
 Priority: optional
 Maintainer: Guido Günther <agx@sigxcpu.org>
@@ -25,31 +25,37 @@ Build-Depends:
  libpresage-dev,
  libsoup-3.0-dev,
  libsystemd-dev,
- libuim-dev <!pkg.phosh-osk-stevia.nouim>,
+ libuim-dev <!pkg.rudder.nouim>,
  libwayland-dev,
  libxml2-utils,
  meson,
  presage <!nocheck>,
  python3-docutils <!nodoc>,
  systemd-dev,
- uim <!nocheck> <!pkg.phosh-osk-stevia.nouim>,
- uim-anthy <!nocheck> <!pkg.phosh-osk-stevia.nouim>,
+ uim <!nocheck> <!pkg.rudder.nouim>,
+ uim-anthy <!nocheck> <!pkg.rudder.nouim>,
  varnam-schemes-ml <!nocheck>,
  xauth <!nocheck>,
  xvfb <!nocheck>,
 Standards-Version: 4.7.4
-Homepage: https://gitlab.gnome.org/World/Phosh/stevia/
+Homepage: https://github.com/omnipha/rudder
 Rules-Requires-Root: no
 
-Package: phosh-osk-stevia
+Package: rudder
 Architecture: any
 Depends:
  gsettings-desktop-schemas (>= 47),
- phosh-osk-stevia-common (>= ${source:Version}),
+ rudder-common (>= ${source:Version}),
  ${misc:Depends},
  ${shlibs:Depends},
+Provides:
+ phosh-osk-stevia,
+ phosh-osk-stub,
 Replaces:
+ phosh-osk-stevia,
  phosh-osk-stub (<< 0.49~),
+Conflicts:
+ phosh-osk-stevia,
 Breaks:
  libgtk-3-0 (<< 3.24.35),
  phoc (<< 0.55~),
@@ -64,8 +70,8 @@ Recommends:
  phosh-osk-data-packager,
 Suggests:
  varnam-schemes-ml | varnam-schemes-hi | varnam-schemes-ta,
-Description: On screen keyboard for Phosh
- Stevia is the default on screen keyboard (OSK) for Phosh. It features
+Description: On screen keyboard for Deck
+ Rudder is the on-screen keyboard (OSK) for Deck (renamed from Stevia). It features
  .
   * Character popovers
   * Emoji layout
@@ -79,21 +85,27 @@ Description: On screen keyboard for Phosh
  .
  If you're looking for flexible layouts customization look at squeekboard.
 
-Package: phosh-osk-stevia-uim
+Package: rudder-uim
 Architecture: any
-Build-Profiles: <!pkg.phosh-osk-stevia.nouim>
+Build-Profiles: <!pkg.rudder.nouim>
 Depends:
  fonts-noto-ui-core,
- phosh-osk-stevia (>= ${source:Version}),
+ rudder (>= ${source:Version}),
  uim-anthy,
  uim-data,
  uim-pinyin,
  ${misc:Depends},
  ${shlibs:Depends},
+Provides:
+ phosh-osk-stevia-uim,
+Replaces:
+ phosh-osk-stevia-uim,
+Conflicts:
+ phosh-osk-stevia-uim,
 Recommends:
  fonts-noto-cjk-extra,
-Description: Universal Input Method support for stevia
- Stevia is the default on screen keyboard (OSK) for Phosh. It features
+Description: Universal Input Method support for rudder
+ Rudder is the on-screen keyboard (OSK) for Deck (renamed from Stevia). It features
  .
   * Character popovers
   * Emoji layout
@@ -108,19 +120,24 @@ Description: Universal Input Method support for stevia
  This is a dependency package to allow for Asian scripts
  input using uim for e.g. Japanese and Chinese.
 
-Package: phosh-osk-stevia-common
+Package: rudder-common
 Architecture: all
 Depends:
  gsettings-desktop-schemas (>= 47),
  ${misc:Depends},
  ${shlibs:Depends},
+Provides:
+ phosh-osk-stevia-common,
 Replaces:
+ phosh-osk-stevia-common,
  phosh-osk-stevia (<< 0.57.0~),
+Conflicts:
+ phosh-osk-stevia-common,
 Breaks:
  phosh-osk-stevia (<< 0.57.0~),
  phosh-osk-stub (<< 0.49~),
-Description: On screen keyboard for Phosh
- Stevia is the default on screen keyboard (OSK) for Phosh. It features
+Description: On screen keyboard for Deck (common files)
+ Rudder is the on-screen keyboard (OSK) for Deck (renamed from Stevia). It features
  .
   * Character popovers
   * Emoji layout
@@ -132,21 +149,26 @@ Description: On screen keyboard for Phosh
   * Experimental input of Indic languages using govarnam
   * Experimental input of Chinese and Japanese using uim
  .
- This package contains arch independent files needed by Stevia and
+ This package contains arch independent files needed by Rudder and
  Phosh Mobile Settings.
 
-Package: phosh-osk-stevia-doc
+Package: rudder-doc
 Architecture: all
 Section: doc
 Build-Profiles: <!nodoc>
+Provides:
+ phosh-osk-stevia-doc,
 Breaks:
  phosh-osk-stub-doc (<< 0.49~),
 Replaces:
+ phosh-osk-stevia-doc,
  phosh-osk-stub-doc (<< 0.49~),
+Conflicts:
+ phosh-osk-stevia-doc,
 Depends:
  ${misc:Depends},
-Description: API documentation for Stevia
- Stevia is the default on screen keyboard (OSK) for Phosh. It features
+Description: API documentation for Rudder
+ Rudder is the on-screen keyboard (OSK) for Deck (renamed from Stevia). It features
  .
   * Character popovers
   * Emoji layout

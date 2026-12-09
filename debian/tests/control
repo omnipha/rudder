@@ -1,4 +1,4 @@
-Test-Command: /usr/bin/phosh-osk-stevia --help
+Test-Command: /usr/bin/rudder --help
 Restrictions:
  superficial,
 Depends:

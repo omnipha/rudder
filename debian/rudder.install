@@ -1,0 +1,4 @@
+usr/bin/rudder
+usr/lib/systemd/user/*.service usr/share/rudder/
+usr/share/applications/*.desktop usr/share/rudder/
+usr/share/metainfo/

@@ -11,7 +11,7 @@ else
 endif
 
 PACKAGES := $(shell dh_listpackages)
-ifneq (,$(filter phosh-osk-stevia-uim,$(PACKAGES)))
+ifneq (,$(filter rudder-uim,$(PACKAGES)))
 CONFIGURE_OPTS += -Duim=enabled
 else
 CONFIGURE_OPTS += -Duim=disabled

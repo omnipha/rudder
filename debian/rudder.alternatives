@@ -1,0 +1,7 @@
+Name: Phosh-OSK
+Link: /usr/share/applications/sm.puri.OSK0.desktop
+Alternative: /usr/share/rudder/rudder.desktop
+Priority: 30
+Dependents:
+  /usr/lib/systemd/user/mobi.phosh.OSK.service Phosh-OSK.service /usr/share/rudder/rudder.service
+

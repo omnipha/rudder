@@ -28,7 +28,7 @@ libpos_deps = [
 
 pos_resources = gnome.compile_resources(
   'pos-resources',
-  'phosh-osk-stevia.gresources.xml',
+  'rudder.gresources.xml',
   extra_args: '--manual-register',
   c_name: 'pos',
 )
@@ -137,9 +137,9 @@ libpos_dep = declare_dependency(
 )
 
 executable(
-  'phosh-osk-stevia',
+  'rudder',
   'dh-dconf-migration.c',
-  'phosh-osk-stevia.c',
+  'rudder.c',
   include_directories: pos_includes,
   install: true,
   dependencies: libpos_dep,

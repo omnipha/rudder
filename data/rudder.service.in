@@ -1,8 +1,8 @@
 # This is a systemd user unit intended to be started with gnome-session.
 
 [Unit]
-Description=Stevia, a user friendly on screen keyboard
-Documentation=https://gitlab.gnome.org/World/Phosh/stevia
+Description=Rudder, an on screen keyboard
+Documentation=https://github.com/omnipha/rudder
 CollectMode=inactive-or-failed
 
 After=gnome-session-initialized.target
@@ -12,7 +12,7 @@ PartOf=mobi.phosh.OSK.target
 Slice=session.slice
 Type=dbus
 BusName=@busname@
-ExecStart=@bindir@/phosh-osk-stevia --allow-replacement
+ExecStart=@bindir@/rudder --allow-replacement
 Restart=on-failure
 RestartSec=1s
 TimeoutStopSec=5

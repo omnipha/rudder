@@ -1,11 +1,11 @@
 busname = 'sm.puri.OSK0'
 desktop_file = f'@busname@.desktop'
 desktop_target = f'@busname@.desktop'
-service_target = 'mobi.phosh.OSK.service'
+service_target = 'rudder.service'
 
 if get_option('default_osk') == false
-  desktop_target = '@0@.desktop'.format(app_id)
-  service_target = f'@app_id@.service'
+  desktop_target = 'rudder.desktop'
+  service_target = 'rudder.service'
 endif
 
 desktopconf = configuration_data()
@@ -26,12 +26,19 @@ i18n.merge_file(
 )
 
 configure_file(
-  input: f'@app_id@.service.in',
+  input: 'rudder.service.in',
   output: service_target,
   configuration: desktopconf,
   install: true,
   install_dir: systemd_user_unit_dir,
 )
+if get_option('default_osk') == true
+  install_symlink(
+    'mobi.phosh.OSK.service',
+    install_dir: systemd_user_unit_dir,
+    pointing_to: service_target,
+  )
+endif
 
 #generate XML enum definitions for GSettings schema
 schema_enum_headers = files('../src/phosh-osk-enums.h')
