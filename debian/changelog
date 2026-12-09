@@ -1,3 +1,12 @@
+rudder (0.59.0-1omnipha1) trixie; urgency=medium
+
+  * Versioned Provides: phosh-osk-stevia (= ${binary:Version}), relax
+    Breaks on phosh-mobile-settings to << 0.46~ for Debian 13 (trixie),
+    skip dh_installman under nodoc profile, and set Phosh-OSK alternative
+    priority to 60 (above squeekboard's 50).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Wed, 09 Dec 2026 09:45:00 +0100
+
 rudder (0.59.0-1) experimental; urgency=medium
 
   * Rename source, binary, systemd unit, and Debian packaging from
