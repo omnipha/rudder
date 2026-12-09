@@ -75,11 +75,16 @@ if hunspell_dep.found()
 
   libpos_completer_hunspell_deps = [gio_dep, glib_dep, gtk_dep, hunspell_dep]
 
+  hunspell_dict_dirs = [datadir / 'hunspell', datadir / 'myspell']
+  if datadir != '/usr/share'
+    hunspell_dict_dirs += ['/usr/share/hunspell', '/usr/share/myspell']
+  endif
+
   libpos_completer_hunspell_lib = static_library(
     'pos-completer-hunspell',
     libpos_completer_hunspell_sources,
     include_directories: pos_includes,
-    c_args: ['-DPOS_HUNSPELL_DICT_PATH="@0@:@1@"'.format(datadir / 'hunspell', datadir / 'myspell')],
+    c_args: ['-DPOS_HUNSPELL_DICT_PATH="@0@"'.format(':'.join(hunspell_dict_dirs))],
     install: false,
     dependencies: libpos_completer_hunspell_deps,
   )
