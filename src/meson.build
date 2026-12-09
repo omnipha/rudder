@@ -9,8 +9,6 @@ libpos_deps = [
   gio_dep,
   gmobile_dep,
   gnome_desktop_dep,
-  gst_dep,
-  gst_app_dep,
   gtk_dep,
   gtk_wayland_dep,
   gdk_dep,
@@ -18,13 +16,20 @@ libpos_deps = [
   json_glib_dep,
   libfeedback_dep,
   libhandy_dep,
-  libsoup_dep,
   libsystemd_dep,
   wayland_client_dep,
   xkbcommon_dep,
   cc.find_library('m', required: false),
   cc.find_library('rt', required: false),
 ]
+
+if have_speech_input
+  libpos_deps += [
+    gst_dep,
+    gst_app_dep,
+    libsoup_dep,
+  ]
+endif
 
 pos_resources = gnome.compile_resources(
   'pos-resources',

@@ -111,8 +111,9 @@ gobject_dep = dependency('gobject-2.0', version: glib_ver_cmp)
 gmobile_dep = dependency('gmobile', version: '>=0.2.0')
 gnome_desktop_dep = dependency('gnome-desktop-3.0', version: '>=3.26')
 gsettings_desktop_schemas_dep = dependency('gsettings-desktop-schemas', version: '>= 47')
-gst_dep = dependency('gstreamer-1.0')
-gst_app_dep = dependency('gstreamer-app-1.0')
+speech_input_opt = get_option('speech_input')
+gst_dep = dependency('gstreamer-1.0', required: speech_input_opt)
+gst_app_dep = dependency('gstreamer-app-1.0', required: speech_input_opt)
 gtk_dep = dependency('gtk+-3.0', version: '>=3.22')
 gtk_wayland_dep = dependency('gtk+-wayland-3.0', version: '>=3.22')
 gdk_dep = dependency('gdk-3.0', version: '>=3.22')
@@ -130,7 +131,8 @@ libhandy_dep = dependency(
   default_options: ['introspection=disabled'],
 )
 libsystemd_dep = dependency('libsystemd', 'libelogind', version: '>= 241')
-libsoup_dep = dependency('libsoup-3.0', version: '>= 3.6')
+libsoup_dep = dependency('libsoup-3.0', version: '>= 3.6', required: speech_input_opt)
+have_speech_input = not speech_input_opt.disabled() and gst_dep.found() and gst_app_dep.found() and libsoup_dep.found()
 wayland_client_dep = dependency('wayland-client', version: '>=1.14')
 wayland_protos_dep = dependency('wayland-protocols', version: '>=1.12')
 xkbcommon_dep = dependency('xkbcommon')
@@ -180,6 +182,7 @@ config_h.set('POS_HAVE_PRESAGE', presage_dep.found())
 config_h.set('POS_HAVE_PRESAGE2', presage2_dep.found())
 config_h.set('POS_HAVE_UIM', uim_dep.found())
 config_h.set('POS_HAVE_VARNAM', varnam_dep.found())
+config_h.set('POS_HAVE_SPEECH_INPUT', have_speech_input)
 config_h.set(
   'POS_INPUT_SURFACE_DEFAULT_HEIGHT',
   200,
@@ -217,6 +220,7 @@ summary(
     'Tests': get_option('tests'),
     'Documentation': get_option('gtk_doc'),
     'Manpages': get_option('man'),
+    'Speech input': have_speech_input,
   },
   bool_yn: true,
   section: 'Build',
