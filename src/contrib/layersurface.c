@@ -66,9 +66,59 @@ typedef struct {
   char                         *namespace;
   struct zwlr_layer_shell_v1   *layer_shell;
   struct wl_output             *wl_output;
+
+  /* Track scale of the last buffer committed by GDK to avoid out-of-band
+   * wl_surface_commit() after buffer_scale changes before redraw. */
+  GdkFrameClock                *frame_clock;
+  gulong                        after_paint_id;
+  int                           drawn_scale;
+  int                           committed_scale;
 } PhoshLayerSurfacePrivate;
 
 G_DEFINE_TYPE_WITH_PRIVATE (PhoshLayerSurface, phosh_layer_surface, GTK_TYPE_WINDOW)
+
+
+static void
+commit_wl_surface (PhoshLayerSurface *self)
+{
+  PhoshLayerSurfacePrivate *priv = phosh_layer_surface_get_instance_private (self);
+  int scale;
+
+  if (!priv->wl_surface)
+    return;
+
+  scale = gtk_widget_get_scale_factor (GTK_WIDGET (self));
+  if (priv->committed_scale && priv->committed_scale != scale) {
+    g_debug ("Deferring wl_surface_commit for '%s': committed scale %d != current scale %d",
+             priv->namespace, priv->committed_scale, scale);
+    gtk_widget_queue_draw (GTK_WIDGET (self));
+    return;
+  }
+
+  wl_surface_commit (priv->wl_surface);
+}
+
+
+static gboolean
+phosh_layer_surface_draw (GtkWidget *widget, cairo_t *cr)
+{
+  PhoshLayerSurface *self = PHOSH_LAYER_SURFACE (widget);
+  PhoshLayerSurfacePrivate *priv = phosh_layer_surface_get_instance_private (self);
+
+  priv->drawn_scale = gtk_widget_get_scale_factor (widget);
+
+  return GTK_WIDGET_CLASS (phosh_layer_surface_parent_class)->draw (widget, cr);
+}
+
+
+static void
+on_frame_clock_after_paint (GdkFrameClock *clock, PhoshLayerSurface *self)
+{
+  PhoshLayerSurfacePrivate *priv = phosh_layer_surface_get_instance_private (self);
+
+  if (priv->drawn_scale)
+    priv->committed_scale = priv->drawn_scale;
+}
 
 
 static void
@@ -300,6 +350,17 @@ phosh_layer_surface_map (GtkWidget *widget)
 
   GTK_WIDGET_CLASS (phosh_layer_surface_parent_class)->map (widget);
 
+  if (!priv->frame_clock) {
+    GdkFrameClock *clock = gtk_widget_get_frame_clock (widget);
+
+    if (clock) {
+      priv->frame_clock = g_object_ref (clock);
+      priv->after_paint_id = g_signal_connect (clock, "after-paint",
+                                               G_CALLBACK (on_frame_clock_after_paint),
+                                               self);
+    }
+  }
+
   if (!priv->wl_surface) {
     GdkWindow *gdk_window;
 
@@ -347,6 +408,11 @@ phosh_layer_surface_unmap (GtkWidget *widget)
   g_return_if_fail (PHOSH_IS_LAYER_SURFACE (self));
   priv = phosh_layer_surface_get_instance_private (self);
 
+  g_clear_signal_handler (&priv->after_paint_id, priv->frame_clock);
+  g_clear_object (&priv->frame_clock);
+  priv->drawn_scale = 0;
+  priv->committed_scale = 0;
+
   g_clear_pointer (&priv->layer_surface, zwlr_layer_surface_v1_destroy);
   priv->wl_surface = NULL;
 
@@ -360,6 +426,8 @@ phosh_layer_surface_dispose (GObject *object)
   PhoshLayerSurface *self = PHOSH_LAYER_SURFACE (object);
   PhoshLayerSurfacePrivate *priv = phosh_layer_surface_get_instance_private (self);
 
+  g_clear_signal_handler (&priv->after_paint_id, priv->frame_clock);
+  g_clear_object (&priv->frame_clock);
   g_clear_pointer (&priv->layer_surface, zwlr_layer_surface_v1_destroy);
   g_clear_pointer (&priv->namespace, g_free);
 
@@ -380,6 +448,7 @@ phosh_layer_surface_class_init (PhoshLayerSurfaceClass *klass)
   widget_class->realize = phosh_layer_surface_realize;
   widget_class->map = phosh_layer_surface_map;
   widget_class->unmap = phosh_layer_surface_unmap;
+  widget_class->draw = phosh_layer_surface_draw;
 
   props[PHOSH_LAYER_SURFACE_PROP_LAYER_SHELL] =
     g_param_spec_pointer (
@@ -774,13 +843,9 @@ phosh_layer_surface_set_layer (PhoshLayerSurface *self, guint32 layer)
 void
 phosh_layer_surface_wl_surface_commit (PhoshLayerSurface *self)
 {
-  PhoshLayerSurfacePrivate *priv;
-
   g_return_if_fail (PHOSH_IS_LAYER_SURFACE (self));
-  priv = phosh_layer_surface_get_instance_private (self);
 
-  if (priv->wl_surface)
-    wl_surface_commit (priv->wl_surface);
+  commit_wl_surface (self);
 }
 
 
