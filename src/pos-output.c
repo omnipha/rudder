@@ -213,9 +213,11 @@ set_wl_output (PosOutput *self, struct wl_output *wl_output)
   wl_output_add_listener (self->wl_output, &wl_output_listener, self);
 
   xdg_output_manager = pos_wayland_get_zxdg_output_manager_v1 (wayland);
-  self->xdg_output = zxdg_output_manager_v1_get_xdg_output (xdg_output_manager,
-                                                            self->wl_output);
-  zxdg_output_v1_add_listener (self->xdg_output, &xdg_output_v1_listener, self);
+  if (xdg_output_manager) {
+    self->xdg_output = zxdg_output_manager_v1_get_xdg_output (xdg_output_manager,
+                                                              self->wl_output);
+    zxdg_output_v1_add_listener (self->xdg_output, &xdg_output_v1_listener, self);
+  }
 }
 
 

@@ -44,6 +44,7 @@ typedef struct _PosApp {
   PosEmojiDb          *emoji_db;
   PosSizeManager      *size_manager;
   PosClipboardManager *clipboard_manager;
+  GCancellable        *session_cancellable;
   int exit_status;
   guint wl_proto_timeout_id;
 } PosApp;
@@ -110,7 +111,8 @@ on_client_registered (GObject *source_object, GAsyncResult *res, gpointer user_d
 
   variant = g_dbus_proxy_call_finish (G_DBUS_PROXY (source_object), res, &err);
   if (!variant) {
-    g_warning ("Unable to register client: %s", err->message);
+    if (!g_error_matches (err, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+      g_warning ("Unable to register client: %s", err->message);
     return;
   }
 
@@ -160,7 +162,7 @@ pos_app_session_register (PosApp *self, const char *client_id)
                      g_variant_new ("(ss)", client_id, startup_id ? startup_id : ""),
                      G_DBUS_CALL_FLAGS_NONE,
                      -1,
-                     NULL,
+                     self->session_cancellable,
                      on_client_registered,
                      self);
   g_unsetenv ("DESKTOP_AUTOSTART_ID");
@@ -237,11 +239,13 @@ static void
 dispose_input_surface (PosApp *self)
 {
   g_assert (POS_IS_APP (self));
-  g_assert (POS_IS_INPUT_SURFACE (self->input_surface));
+  if (!self->input_surface)
+    return;
 
   /* Remove weak ref so input-surface doesn't get recreated */
   g_object_weak_unref (G_OBJECT (self->input_surface), on_input_surface_gone, self);
   gtk_widget_destroy (GTK_WIDGET (self->input_surface));
+  self->input_surface = NULL;
 }
 
 
@@ -333,20 +337,28 @@ create_input_surface (PosApp *self)
   if (_debug_flags & POS_DEBUG_FLAG_DEBUG_SURFACE)
     pos_input_surface_set_layout_swipe (self->input_surface, TRUE);
 
-  gtk_window_present (GTK_WINDOW (self->input_surface));
-
   g_object_weak_ref (G_OBJECT (self->input_surface), on_input_surface_gone, self);
+
+  if (pos_input_surface_get_visible (self->input_surface))
+    gtk_window_present (GTK_WINDOW (self->input_surface));
 }
 
 
 static void
 maybe_create_input_surface (PosApp *self)
 {
+  PosWayland *wayland = pos_wayland_get_default ();
+
   if (self->input_surface)
     return;
 
-  if (!pos_wayland_has_wl_protcols (pos_wayland_get_default ())) {
+  if (!pos_wayland_has_wl_protcols (wayland)) {
     g_debug ("Wayland not yet ready, skipping input surface creation");
+    return;
+  }
+
+  if (pos_wayland_get_n_outputs (wayland) == 0) {
+    g_debug ("No Wayland outputs available, skipping input surface creation");
     return;
   }
 
@@ -368,7 +380,21 @@ on_input_surface_gone (gpointer data, GObject *unused)
   g_assert (POS_IS_APP (self));
 
   g_debug ("Input surface gone, recreating");
+  self->input_surface = NULL;
+  if (self->osk_dbus)
+    g_object_set (self->osk_dbus, "visible", FALSE, NULL);
   maybe_create_input_surface (self);
+}
+
+
+static void
+on_outputs_changed (PosApp *self, GParamSpec *pspec, PosWayland *wayland)
+{
+  g_assert (POS_IS_APP (self));
+  g_assert (POS_IS_WAYLAND (wayland));
+
+  if (pos_wayland_get_n_outputs (wayland) > 0)
+    maybe_create_input_surface (self);
 }
 
 
@@ -466,6 +492,8 @@ pos_app_finalize (GObject *object)
   PosApp *self = POS_APP (object);
 
   g_clear_handle_id (&self->wl_proto_timeout_id, g_source_remove);
+  g_cancellable_cancel (self->session_cancellable);
+  g_clear_object (&self->session_cancellable);
   g_clear_object (&self->osk_dbus);
   g_clear_object (&self->activation_filter);
   g_clear_object (&self->hw_tracker);
@@ -504,6 +532,7 @@ pos_app_init (PosApp *self)
 
   self->loop = g_main_loop_new (NULL, FALSE);
   self->emoji_db = pos_emoji_db_get_default ();
+  self->session_cancellable = g_cancellable_new ();
 
   g_unix_signal_add (SIGTERM, quit_cb, self);
   g_unix_signal_add (SIGINT, quit_cb, self);
@@ -518,6 +547,11 @@ pos_app_init (PosApp *self)
   g_signal_connect_object (wayland,
                            "ready",
                            G_CALLBACK (on_wayland_ready),
+                           self,
+                           G_CONNECT_SWAPPED);
+  g_signal_connect_object (wayland,
+                           "notify::outputs",
+                           G_CALLBACK (on_outputs_changed),
                            self,
                            G_CONNECT_SWAPPED);
   if (pos_wayland_has_wl_protcols (wayland))
