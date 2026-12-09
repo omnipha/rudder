@@ -12,6 +12,7 @@
 
 #include "pos-speech-input.h"
 
+#ifdef POS_HAVE_SPEECH_INPUT
 #include <gmobile.h>
 
 #include <libsoup/soup.h>
@@ -20,6 +21,7 @@
 
 #include <gst/gst.h>
 #include <gst/app/gstappsink.h>
+#endif
 
 /**
  * PosSpeechInput:
@@ -29,9 +31,11 @@
  * TODO: Move the vosk bits to a separate class using an interface
  */
 
+#ifdef POS_HAVE_SPEECH_INPUT
 #define VOSK_SERVER_URL "http://127.0.0.1:2700"
 #define SAMPLE_RATE "16000"
 #define VOSK_CHUNK_SIZE 4000
+#endif
 
 // #define VOSK_TRACE
 
@@ -53,6 +57,7 @@ static guint signals[N_SIGNALS];
 struct _PosSpeechInput {
   GObject       parent;
 
+#ifdef POS_HAVE_SPEECH_INPUT
   GstElement   *sink;
   GstElement   *pipeline;
 
@@ -64,6 +69,7 @@ struct _PosSpeechInput {
   GCancellable *cancel;
   GByteArray   *buffer;
   char         *partial;
+#endif
 
   gboolean      enabled;
 };
@@ -71,6 +77,7 @@ struct _PosSpeechInput {
 G_DEFINE_TYPE (PosSpeechInput, pos_speech_input, G_TYPE_OBJECT)
 
 
+#ifdef POS_HAVE_SPEECH_INPUT
 static void
 vosk_websocket_send_text (PosSpeechInput *self, const char *str)
 {
@@ -310,12 +317,17 @@ flush_vosk_websocket (PosSpeechInput *self)
 
   vosk_websocket_send_text (self, "{\"reset\" : 1}");
 }
+#endif
 
 
 static gboolean
 pos_speech_input_get_present (PosSpeechInput *self)
 {
+#ifdef POS_HAVE_SPEECH_INPUT
   return self->sink && self->conn;
+#else
+  return FALSE;
+#endif
 }
 
 
@@ -363,6 +375,7 @@ pos_speech_input_get_property (GObject    *object,
 static void
 pos_speech_input_dispose (GObject *object)
 {
+#ifdef POS_HAVE_SPEECH_INPUT
   PosSpeechInput *self = POS_SPEECH_INPUT (object);
 
   /* Stop the streaming thread so it can't call into us anymore */
@@ -386,6 +399,7 @@ pos_speech_input_dispose (GObject *object)
 
   g_clear_pointer (&self->buffer, g_byte_array_unref);
   g_clear_pointer (&self->partial, g_free);
+#endif
 
   G_OBJECT_CLASS (pos_speech_input_parent_class)->dispose (object);
 }
@@ -433,6 +447,7 @@ pos_speech_input_class_init (PosSpeechInputClass *klass)
 static void
 pos_speech_input_init (PosSpeechInput *self)
 {
+#ifdef POS_HAVE_SPEECH_INPUT
   self->buffer = g_byte_array_new ();
   self->parser = json_parser_new ();
 
@@ -445,6 +460,7 @@ pos_speech_input_init (PosSpeechInput *self)
   self->session = soup_session_new ();
 
   open_vosk_websocket (self);
+#endif
 }
 
 
@@ -458,6 +474,7 @@ pos_speech_input_new (void)
 void
 pos_speech_input_set_enabled (PosSpeechInput *self, gboolean enable)
 {
+#ifdef POS_HAVE_SPEECH_INPUT
   GstState state = GST_STATE_NULL;
 
   if (self->enabled == enable)
@@ -478,6 +495,14 @@ pos_speech_input_set_enabled (PosSpeechInput *self, gboolean enable)
     flush_vosk_websocket (self);
 
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ENABLED]);
+#else
+  if (self->enabled == enable)
+    return;
+
+  self->enabled = enable;
+  g_debug ("Speech input disabled at build time");
+  g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ENABLED]);
+#endif
 }
 
 
@@ -493,6 +518,7 @@ pos_speech_input_connect (PosSpeechInput *self)
 {
   g_return_if_fail (POS_IS_SPEECH_INPUT (self));
 
+#ifdef POS_HAVE_SPEECH_INPUT
   /* Setting up the audio pipeline failed */
   if (!self->session) {
     g_warning_once ("No audio pipeline, not connecting to speech input");
@@ -500,4 +526,7 @@ pos_speech_input_connect (PosSpeechInput *self)
   }
 
   open_vosk_websocket (self);
+#else
+  g_debug ("Speech input disabled at build time");
+#endif
 }
