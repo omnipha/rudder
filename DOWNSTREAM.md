@@ -27,7 +27,7 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
 
 - `src/pos-app.c`, `src/pos-wayland.c`, `src/pos-output.c`: gate input-surface creation on available outputs (`pos_wayland_get_n_outputs > 0`), recreate `input_surface` cleanly in `on_input_surface_gone` and `on_outputs_changed`, avoid mapping a hidden layer surface on startup, register the weak ref before presenting, guard `xdg_output_manager == NULL`, and allow `PosWayland` construction on non-Wayland displays for unit tests (`omnipha/rudder#10`, refs `omnipha/linux-samsung-s21-exynos2100#70`).
 - `src/pos-input-surface.c`, `src/contrib/layersurface.c`, `src/pos-input-method.c`, `src/pos-virtual-keyboard.c`: track `delayed_init` timer to avoid post-destroy UAF, settle hidden unmapped visibility immediately, map on `SetVisible(true)` without stalling 400 ms on an unmapped frame clock, and guard `priv->layer_surface == NULL` / non-Wayland surfaces for tests (`omnipha/rudder#10`, refs `omnipha/linux-samsung-s21-exynos2100#70`).
-- `src/contrib/layersurface.c`: track the scale factor of the last painted buffer committed by GDK and defer out-of-band `wl_surface_commit()` calls until GDK redraws at the new output scale, avoiding `wl_surface` buffer-scale protocol errors across output off/on transitions (`omnipha/rudder#10`).
+- `src/contrib/layersurface.c`: track the scale factor of the last painted buffer committed by GDK and defer out-of-band `wl_surface_commit()` calls until GDK redraws at the new output scale, and freeze frame updates / out-of-band commits until the initial `zwlr_layer_surface_v1.configure` event arrives (`omnipha/rudder#10`).
 
 ## Following upstream
 
