@@ -1,3 +1,11 @@
+rudder (0.59.0-1omnipha5) trixie; urgency=medium
+
+  * Rebuild Debian 13 (trixie) arm64 packages from updated main (21639dd)
+    including optional GStreamer/libsoup speech input gating (#18) and
+    portrait OSK min-height clamp in pos-size-manager (#19).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Thu, 10 Dec 2026 00:05:52 +0100
+
 rudder (0.59.0-1omnipha4) trixie; urgency=medium
 
   * Rebuild Debian 13 (trixie) arm64 packages from updated main (5b3c670)
