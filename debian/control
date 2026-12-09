@@ -49,8 +49,8 @@ Depends:
  ${misc:Depends},
  ${shlibs:Depends},
 Provides:
- phosh-osk-stevia,
- phosh-osk-stub,
+ phosh-osk-stevia (= ${binary:Version}),
+ phosh-osk-stub (= ${binary:Version}),
 Replaces:
  phosh-osk-stevia,
  phosh-osk-stub (<< 0.49~),
@@ -59,7 +59,7 @@ Conflicts:
 Breaks:
  libgtk-3-0 (<< 3.24.35),
  phoc (<< 0.55~),
- phosh-mobile-settings (<< 0.54~),
+ phosh-mobile-settings (<< 0.46~),
  phosh-osk-stub (<< 0.49~),
 Recommends:
  fonts-noto-color-emoji,

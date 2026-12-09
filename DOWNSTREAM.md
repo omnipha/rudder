@@ -19,6 +19,11 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
 - **Kept external ABI IDs & upstream metadata** (compatibility with `deck`, GNOME session, D-Bus, and attribution): D-Bus bus/desktop ID `sm.puri.OSK0` / `sm.puri.OSK0.desktop` and libfeedback `app_id = 'mobi.phosh.Stevia'`; GSettings schema ID `mobi.phosh.osk` and completer schemas (`mobi.phosh.osk.Completers`, `mobi.phosh.osk.Terminal`); internal `pos` C symbol/resource namespace (`/mobi/phosh/stevia/`, `Pos*`, `pos-*`) and copyright/license headers, upstream URLs, and commit SHA.
 - Host `/opt/omnipha` chroot build recipe builds with `-Dgtk_doc=false -Dman=false -Duim=disabled -Dgovarnam=disabled -Dsystemd_user_unit_dir=/opt/omnipha/lib/systemd/user` against `hunspell` only (`presage` omitted to avoid unused runtime dependencies and `test-completer-presage` timeout under `qemu-user-aarch64`).
 
+- Debian trixie packaging (`debian/control`, `debian/rules`, `debian/changelog`):
+  - Provide versioned `phosh-osk-stevia (= ${binary:Version})` / `phosh-osk-stub (= ${binary:Version})` and relax `Breaks: phosh-mobile-settings (<< 0.46~)` so `rudder` co-installs cleanly with Debian 13's `phosh-mobile-settings` (`0.46.0-1`).
+  - Skip `dh_installman` when `nodoc` build profile is active, pass `-Dsystemd_user_unit_dir=/usr/lib/systemd/user` (matching `debian/rudder.install`), and honor `nocheck` (`-Dtests=false`).
+  - Raise `Phosh-OSK` `update-alternatives` priority in `debian/rudder.alternatives` from 30 to 60 so `rudder` takes precedence over `squeekboard` (50) while remaining removable.
+
 ## Following upstream
 
 Upstream is not merged automatically. Look at upstream releases and security fixes, and port what is needed by hand. Note the upstream version or commit in the commit message.
