@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-indicator-popup"
+#define G_LOG_DOMAIN "rudder-indicator-popup"
 
 #include "pos-config.h"
 

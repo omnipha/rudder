@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-activation-filter"
+#define G_LOG_DOMAIN "rudder-activation-filter"
 
 #include "contrib/util.h"
 #include "pos-activation-filter.h"

@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-emoji-db"
+#define G_LOG_DOMAIN "rudder-emoji-db"
 
 #include "pos-config.h"
 

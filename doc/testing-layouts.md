@@ -72,7 +72,7 @@ rudder against different apps by passing other values for `-E` like
 X11 applications handle input different from Wayland applications and
 even the later behave differently depending on whether an input method
 is in use or not. Some things to test when making layout or keymap
-changes. You can pass these as `-E` to phoc:
+changes. You can pass these as `-E` to keel:
 
 * Chromium with Wayland and input method
 

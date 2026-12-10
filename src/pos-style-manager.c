@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-style-manager"
+#define G_LOG_DOMAIN "rudder-style-manager"
 
 #include "pos-config.h"
 

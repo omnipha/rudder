@@ -7,7 +7,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-vk-driver"
+#define G_LOG_DOMAIN "rudder-vk-driver"
 
 #include "pos-config.h"
 

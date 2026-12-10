@@ -169,7 +169,7 @@ The Presage-based completer is considered experimental as there are
 some known issues when interacting with GTK4 applications.
 
 For the Presage-based completer to work you need a model file in
-`/usr/share/phosh/osk/presage/`. Your distribution likely already
+`/usr/share/rudder/presage/`. Your distribution likely already
 ships one with the presage library. You can simply symlink it
 there.  Models for more languages can be found at:
 https://data.phosh.mobi/osk-data/latest/presage/
@@ -273,7 +273,7 @@ the application displays (and hence want to use as much as screen
 space as possible) but the application focuses a text entry. By adding the
 application's app-id to the ``ignore-activation`` list you can prevent the automatic
 unfold. The OSK can still be unfolded by other means (e.g. via the DBus API or the OSK
-button in Phosh). To determine an application's app-id you can use the
+button in Deck). To determine an application's app-id you can use the
 ``foreign-toplevel`` command.
 
 ::
@@ -371,7 +371,7 @@ DBUS INTERFACE
 
 Folding and unfolding of the keyboard is handled automatically via
 Wayland protocols as described above. On top of that rudder implements
-Phosh's DBus interface. This allows Phosh to detect the keyboard's
+the OSK DBus interface (`sm.puri.OSK0`). This allows Deck to detect the keyboard's
 current state and to show or hide the OSK, overriding the current
 applications.
 
@@ -399,4 +399,4 @@ Unfold the keyboard using the DBus interface
 SEE ALSO
 --------
 
-``phosh(1)`` ``text2ngram(1)`` ``gsettings(1)`` ``hunspell(5)`` ``swipeGuess(1)``
+``deck(1)`` ``text2ngram(1)`` ``gsettings(1)`` ``hunspell(5)`` ``swipeGuess(1)``

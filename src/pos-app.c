@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-app"
+#define G_LOG_DOMAIN "rudder-app"
 
 #include "pos-config.h"
 #include "pos.h"
@@ -111,7 +111,9 @@ on_client_registered (GObject *source_object, GAsyncResult *res, gpointer user_d
 
   variant = g_dbus_proxy_call_finish (G_DBUS_PROXY (source_object), res, &err);
   if (!variant) {
-    if (!g_error_matches (err, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+    if (g_error_matches (err, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN))
+      g_debug ("Session manager not available: %s", err->message);
+    else if (!g_error_matches (err, G_IO_ERROR, G_IO_ERROR_CANCELLED))
       g_warning ("Unable to register client: %s", err->message);
     return;
   }
@@ -547,7 +549,7 @@ pos_app_init (PosApp *self)
 
   /* Exit if we don't find all Wayland protocols */
   self->wl_proto_timeout_id = g_timeout_add_seconds_once (5, on_wl_proto_timeout, self);
-  g_source_set_name_by_id (self->wl_proto_timeout_id, "[pos] wl-proto timeout");
+  g_source_set_name_by_id (self->wl_proto_timeout_id, "[rudder] wl-proto timeout");
 
   g_signal_connect_object (wayland,
                            "ready",

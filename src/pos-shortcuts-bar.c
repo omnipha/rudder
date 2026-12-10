@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-shortcuts-bar"
+#define G_LOG_DOMAIN "rudder-shortcuts-bar"
 
 #include "pos-shortcuts-bar.h"
 

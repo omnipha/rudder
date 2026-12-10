@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-size-manager"
+#define G_LOG_DOMAIN "rudder-size-manager"
 
 #include "pos-config.h"
 

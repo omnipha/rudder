@@ -12,7 +12,7 @@ if presage_dep.found()
     include_directories: pos_includes,
     install: false,
     dependencies: libpos_completer_presage_deps,
-    c_args: ['-DPRESAGE_DICT_DIR="@0@"'.format(datadir / 'phosh' / 'osk' / 'presage')],
+    c_args: ['-DPRESAGE_DICT_DIR="@0@"'.format(datadir / 'rudder' / 'presage')],
     override_options: ['cpp_std=c++11'],
   )
 

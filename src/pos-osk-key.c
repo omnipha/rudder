@@ -7,7 +7,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-osk-key"
+#define G_LOG_DOMAIN "rudder-osk-key"
 
 #include "pos-osk-key.h"
 #include "pos-enums.h"

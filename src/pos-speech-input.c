@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-speech-input"
+#define G_LOG_DOMAIN "rudder-speech-input"
 
 #include "pos-config.h"
 

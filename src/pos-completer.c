@@ -7,7 +7,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-completer"
+#define G_LOG_DOMAIN "rudder-completer"
 
 #include "pos-config.h"
 

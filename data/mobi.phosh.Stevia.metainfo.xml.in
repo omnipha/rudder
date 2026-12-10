@@ -3,8 +3,8 @@
   <id>mobi.phosh.Stevia</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
-  <name>Phosh OSK</name>
-  <summary>On Screen Keyboard for Phosh</summary>
+  <name>Rudder</name>
+  <summary>On Screen Keyboard for Deck</summary>
   <replaces>
       <id>sm.puri.Phosh.OskStub</id>
   </replaces>

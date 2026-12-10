@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "phosh-layer-surface"
+#define G_LOG_DOMAIN "rudder-layer-surface"
 
 #include "pos-config.h"
 #include "layersurface.h"

@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-completer-varnam"
+#define G_LOG_DOMAIN "rudder-completer-varnam"
 
 #include "pos-config.h"
 

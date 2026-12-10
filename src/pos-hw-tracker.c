@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-hw-tracker"
+#define G_LOG_DOMAIN "rudder-hw-tracker"
 
 #include "pos-config.h"
 

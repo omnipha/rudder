@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-keypad-"
+#define G_LOG_DOMAIN "rudder-keypad"
 
 #include "pos-config.h"
 #include "pos-keypad.h"

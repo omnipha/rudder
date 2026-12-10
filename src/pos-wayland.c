@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-wayland"
+#define G_LOG_DOMAIN "rudder-wayland"
 
 #include "pos-config.h"
 #include "pos-wayland.h"

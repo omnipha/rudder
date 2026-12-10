@@ -4,7 +4,7 @@
 #
 # Author: Guido Günther <agx@sigxcpu.org>
 #
-# Screenshot all layouts. This needs phoc, swaybg and montage (from
+# Screenshot all layouts. This needs keel, swaybg and montage (from
 # Imagemagick) in $PATH.
 #
 # Screenshots are put into _build/screenshots.
@@ -21,11 +21,11 @@ import sys
 import time
 
 
-def spawn_compositor(phoc_ini, bg):
+def spawn_compositor(keel_ini, bg):
     compositor = 'keel'
     try:
         p = subprocess.Popen(
-            [compositor, "-C", phoc_ini],
+            [compositor, "-C", keel_ini],
             stdout=subprocess.PIPE,
             env=dict(os.environ, WLR_BACKENDS="headless"),
             close_fds=True,
@@ -41,13 +41,13 @@ def spawn_compositor(phoc_ini, bg):
         m = r.match(line)
         if m:
             display = m.group(1)
-            print(f"Found phoc. Setting `WAYLAND_DISPLAY` to '{display}'")
+            print(f"Found keel. Setting `WAYLAND_DISPLAY` to '{display}'")
             os.environ["WAYLAND_DISPLAY"] = display
             break
 
         ret = p.poll()
         if ret:
-            print(f"phoc exited with {ret}")
+            print(f"keel exited with {ret}")
             return None
 
     # FIXME: don't hardcode
@@ -101,7 +101,7 @@ def screenshot_layouts(out):
 def main(argv):
     parser = argparse.ArgumentParser(description="Screenshot OSK layouts")
     parser.add_argument(
-        "-p", "--phoc-ini", action="store", default="/usr/share/phosh/phoc.ini"
+        "-p", "--keel-ini", "--phoc-ini", dest="keel_ini", action="store", default="/usr/share/deck/keel.ini"
     )
     parser.add_argument(
         "-i",
@@ -117,7 +117,7 @@ def main(argv):
     )
     args = parser.parse_args(argv[1:])
 
-    p_compositor = spawn_compositor(args.phoc_ini, args.background_image)
+    p_compositor = spawn_compositor(args.keel_ini, args.background_image)
     if p_compositor is None:
         return 1
 

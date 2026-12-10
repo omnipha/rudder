@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-logind-session"
+#define G_LOG_DOMAIN "rudder-logind-session"
 
 #include "pos-config.h"
 

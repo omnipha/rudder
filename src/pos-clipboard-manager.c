@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-clipboard-manager"
+#define G_LOG_DOMAIN "rudder-clipboard-manager"
 
 #include "pos-config.h"
 

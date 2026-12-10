@@ -8,7 +8,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-completion-bar"
+#define G_LOG_DOMAIN "rudder-completion-bar"
 
 #include "pos-config.h"
 

@@ -7,7 +7,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-osk-widget"
+#define G_LOG_DOMAIN "rudder-osk-widget"
 
 #include "pos-config.h"
 

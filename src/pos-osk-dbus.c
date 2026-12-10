@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-osk-dbus"
+#define G_LOG_DOMAIN "rudder-osk-dbus"
 
 #include "pos-config.h"
 

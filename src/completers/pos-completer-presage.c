@@ -8,7 +8,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-completer-presage"
+#define G_LOG_DOMAIN "rudder-completer-presage"
 
 #include "pos-config.h"
 
@@ -244,8 +244,16 @@ maybe_migrate_data (const char *newdir, const char *olddir)
 static char *
 check_xdgdata_for_ngram_files (const char *dbfile)
 {
-  g_autofree char *dbpath;
+  g_autofree char *dbpath = NULL;
 
+  dbpath = g_build_path (G_DIR_SEPARATOR_S,
+                         g_get_user_data_dir (),
+                         "rudder", "presage", dbfile,
+                         NULL);
+  if (g_file_test (dbpath, G_FILE_TEST_EXISTS))
+    return g_steal_pointer (&dbpath);
+
+  g_free (dbpath);
   dbpath = g_build_path (G_DIR_SEPARATOR_S,
                          g_get_user_data_dir (),
                          "phosh", "osk", "presage", dbfile,
@@ -294,6 +302,13 @@ pos_completer_presage_set_language (PosCompleter *completer,
   /* Fallback to system data otherwise */
   if (dbpath == NULL) {
     dbpath = g_build_path (G_DIR_SEPARATOR_S, self->dict_dir, dbfile, NULL);
+
+    if (g_file_test (dbpath, G_FILE_TEST_EXISTS) == FALSE &&
+        g_strcmp0 (self->dict_dir, PRESAGE_DICT_DIR) == 0) {
+      g_free (dbpath);
+      dbpath = g_build_path (G_DIR_SEPARATOR_S,
+                             "/usr/share/phosh/osk/presage", dbfile, NULL);
+    }
 
     if (g_file_test (dbpath, G_FILE_TEST_EXISTS) == FALSE) {
       g_set_error (error,

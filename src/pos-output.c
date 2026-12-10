@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-output"
+#define G_LOG_DOMAIN "rudder-output"
 
 #include "pos-config.h"
 

@@ -6,7 +6,7 @@
  * Author: Guido Günther <agx@sigxcpu.org>
  */
 
-#define G_LOG_DOMAIN "pos-virtual-keyboard"
+#define G_LOG_DOMAIN "rudder-virtual-keyboard"
 
 #include "pos-config.h"
 #include "util.h"
