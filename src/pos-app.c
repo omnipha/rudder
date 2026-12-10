@@ -393,8 +393,13 @@ on_outputs_changed (PosApp *self, GParamSpec *pspec, PosWayland *wayland)
   g_assert (POS_IS_APP (self));
   g_assert (POS_IS_WAYLAND (wayland));
 
-  if (pos_wayland_get_n_outputs (wayland) > 0)
+  if (pos_wayland_get_n_outputs (wayland) > 0) {
     maybe_create_input_surface (self);
+  } else {
+    dispose_input_surface (self);
+    if (self->osk_dbus)
+      g_object_set (self->osk_dbus, "visible", FALSE, NULL);
+  }
 }
 
 

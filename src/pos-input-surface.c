@@ -23,6 +23,7 @@
 #include "pos-keypad.h"
 #include "pos-logind-session.h"
 #include "pos-main.h"
+#include "pos-wayland.h"
 #include "pos-osk-widget.h"
 #include "pos-settings-panel.h"
 #include "pos-shortcuts-bar.h"
@@ -2512,6 +2513,20 @@ pos_input_surface_set_visible (PosInputSurface *self, gboolean visible)
     self->animation.show = FALSE;
     self->animation.progress = 1.0;
     return;
+  }
+
+  if (visible && !gtk_widget_get_visible (GTK_WIDGET (self))) {
+    GdkDisplay *display = gtk_widget_get_display (GTK_WIDGET (self));
+    PosWayland *wayland = pos_wayland_get_default ();
+
+    if ((display && gdk_display_get_n_monitors (display) == 0) ||
+        (wayland && pos_wayland_has_wl_protcols (wayland) &&
+         pos_wayland_get_n_outputs (wayland) == 0)) {
+      g_debug ("No monitors or outputs available, skipping input surface show");
+      self->surface_visible = FALSE;
+      g_object_notify_by_pspec (G_OBJECT (self), props[PROP_SURFACE_VISIBLE]);
+      return;
+    }
   }
 
   self->animation.show = visible;
