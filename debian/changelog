@@ -1,3 +1,11 @@
+rudder (0.59.0-1omnipha7) trixie; urgency=medium
+
+  * Fix SIGSEGV/UAF and cancelled logind proxy warnings across rapid
+    output off/on cycles by guarding PosLogindSession async callbacks
+    with GWeakRef and ignoring G_IO_ERROR_CANCELLED (Closes: #23).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Thu, 10 Dec 2026 10:45:00 +0000
+
 rudder (0.59.0-1omnipha6) trixie; urgency=medium
 
   * Rebuild Debian 13 (trixie) arm64 packages from updated main (18b6262)
