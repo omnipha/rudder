@@ -1,3 +1,11 @@
+rudder (0.59.0-1omnipha6) trixie; urgency=medium
+
+  * Rebuild Debian 13 (trixie) arm64 packages from updated main (18b6262)
+    disposing input_surface on zero outputs and guarding SetVisible(true)
+    when no monitors or Wayland outputs exist (#10, #21).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Thu, 10 Dec 2026 01:29:42 +0100
+
 rudder (0.59.0-1omnipha5) trixie; urgency=medium
 
   * Rebuild Debian 13 (trixie) arm64 packages from updated main (21639dd)
