@@ -47,6 +47,28 @@ G_DEFINE_TYPE (PosLogindSession, pos_logind_session, G_TYPE_OBJECT)
 static PosLogindSession *manager_object;
 
 
+static GWeakRef *
+pos_logind_weak_ref_new (PosLogindSession *self)
+{
+  GWeakRef *ref = g_new0 (GWeakRef, 1);
+
+  g_weak_ref_init (ref, self);
+  return ref;
+}
+
+
+static PosLogindSession *
+pos_logind_weak_ref_take (gpointer user_data)
+{
+  GWeakRef *ref = user_data;
+  PosLogindSession *self = g_weak_ref_get (ref);
+
+  g_weak_ref_clear (ref);
+  g_free (ref);
+  return self;
+}
+
+
 static void
 set_locked (PosLogindSession *self, gboolean locked)
 {
@@ -150,25 +172,32 @@ on_logind_session_signal (PosLogindSession *self, GVariant *changed_props)
 
 
 static void
-on_logind_get_session_proxy_done  (GObject          *object,
-                                   GAsyncResult     *res,
-                                   PosLogindSession *self)
+on_logind_get_session_proxy_done (GObject      *object,
+                                  GAsyncResult *res,
+                                  gpointer      user_data)
 {
+  g_autoptr (PosLogindSession) self = pos_logind_weak_ref_take (user_data);
+  g_autoptr (GDBusProxy) proxy = NULL;
   g_autoptr (GError) err = NULL;
   g_autoptr (GVariant) variant = NULL;
 
-  self->logind_session_proxy = g_dbus_proxy_new_for_bus_finish (res, &err);
-  if (!self->logind_session_proxy) {
-    g_warning ("Failed to get login1 session proxy: %s", err->message);
+  proxy = g_dbus_proxy_new_for_bus_finish (res, &err);
+  if (!self)
+    return;
+
+  if (!proxy) {
+    if (!g_error_matches (err, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+      g_warning ("Failed to get login1 session proxy: %s", err->message);
     return;
   }
 
-  g_return_if_fail (POS_IS_LOGIND_SESSION (self));
+  g_assert (POS_IS_LOGIND_SESSION (self));
+  g_set_object (&self->logind_session_proxy, proxy);
 
   g_debug ("Got session proxy");
-  g_signal_connect_swapped (self->logind_session_proxy, "g-properties-changed",
-                            G_CALLBACK (on_logind_session_signal),
-                            self);
+  g_signal_connect_object (self->logind_session_proxy, "g-properties-changed",
+                           G_CALLBACK (on_logind_session_signal),
+                           self, G_CONNECT_SWAPPED);
   variant = g_dbus_proxy_get_cached_property (self->logind_session_proxy, "LockedHint");
   if (!variant) {
     g_warning ("Failed to get locked hint");
@@ -180,19 +209,27 @@ on_logind_get_session_proxy_done  (GObject          *object,
 
 
 static void
-on_logind_get_session_done (GDBusProxy       *object,
-                            GAsyncResult     *res,
-                            PosLogindSession *self)
+on_logind_get_session_done (GDBusProxy   *object,
+                            GAsyncResult *res,
+                            gpointer      user_data)
 {
+  g_autoptr (PosLogindSession) self = pos_logind_weak_ref_take (user_data);
   const char *object_path;
   g_autoptr (GError) err = NULL;
   g_autoptr (GVariant) ret = NULL;
 
   ret = g_dbus_proxy_call_finish (object, res, &err);
+  if (!self)
+    return;
+
   if (!ret) {
-    g_warning ("Failed to get session: %s", err->message);
+    if (!g_error_matches (err, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+      g_warning ("Failed to get session: %s", err->message);
     return;
   }
+
+  if (g_cancellable_is_cancelled (self->cancellable))
+    return;
 
   g_assert (POS_IS_LOGIND_SESSION (self));
 
@@ -208,25 +245,35 @@ on_logind_get_session_done (GDBusProxy       *object,
                             LOGIND_SESSION_INTERFACE,
                             self->cancellable,
                             (GAsyncReadyCallback)on_logind_get_session_proxy_done,
-                            self);
+                            pos_logind_weak_ref_new (self));
 }
 
 
 static void
-on_logind_proxy_new_for_bus_done (GObject          *source_object,
-                                  GAsyncResult     *res,
-                                  PosLogindSession *self)
+on_logind_proxy_new_for_bus_done (GObject      *source_object,
+                                  GAsyncResult *res,
+                                  gpointer      user_data)
 {
+  g_autoptr (PosLogindSession) self = pos_logind_weak_ref_take (user_data);
+  g_autoptr (GDBusProxy) proxy = NULL;
   g_autoptr (GError) err = NULL;
   g_autofree char *session_id = NULL;
 
-  self->logind_proxy = g_dbus_proxy_new_for_bus_finish (res, &err);
-  if (!self->logind_proxy) {
-    g_warning ("Failed to get logind manager proxy: %s", err->message);
+  proxy = g_dbus_proxy_new_for_bus_finish (res, &err);
+  if (!self)
+    return;
+
+  if (!proxy) {
+    if (!g_error_matches (err, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+      g_warning ("Failed to get logind manager proxy: %s", err->message);
     return;
   }
 
+  if (g_cancellable_is_cancelled (self->cancellable))
+    return;
+
   g_assert (POS_IS_LOGIND_SESSION (self));
+  g_set_object (&self->logind_proxy, proxy);
 
   /* If we find a session get it object path */
   if (pos_find_systemd_session (&session_id)) {
@@ -239,7 +286,7 @@ on_logind_proxy_new_for_bus_done (GObject          *source_object,
                        -1,
                        self->cancellable,
                        (GAsyncReadyCallback)on_logind_get_session_done,
-                       self);
+                       pos_logind_weak_ref_new (self));
   } else {
     g_warning ("No Login session, screen lock will be unreliable");
   }
@@ -260,7 +307,7 @@ pos_logind_session_init (PosLogindSession *self)
                             LOGIND_INTERFACE,
                             self->cancellable,
                             (GAsyncReadyCallback) on_logind_proxy_new_for_bus_done,
-                            self);
+                            pos_logind_weak_ref_new (self));
 }
 
 

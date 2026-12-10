@@ -30,6 +30,7 @@ The name Phosh belongs to the upstream project. This project is not affiliated w
 - `src/pos-input-surface.c`, `src/contrib/layersurface.c`, `src/pos-input-method.c`, `src/pos-virtual-keyboard.c`: track `delayed_init` timer to avoid post-destroy UAF, settle hidden unmapped visibility immediately, map on `SetVisible(true)` without stalling 400 ms on an unmapped frame clock, skip `SetVisible(TRUE)` show/animation when zero monitors/outputs exist, and guard `priv->layer_surface == NULL` / non-Wayland surfaces for tests (`omnipha/rudder#10`, refs `omnipha/linux-samsung-s21-exynos2100#70`).
 - `src/contrib/layersurface.c`: track the scale factor of the last painted buffer committed by GDK and defer out-of-band `wl_surface_commit()` calls until GDK redraws at the new output scale, and freeze frame updates / out-of-band commits until the initial `zwlr_layer_surface_v1.configure` event arrives (`omnipha/rudder#10`).
 - `src/pos-size-manager.c`: clamp portrait auto-scaling to `POS_INPUT_SURFACE_DEFAULT_HEIGHT` via `MAX()` (matching landscape) so synthetic low-DPI physical dimensions such as `simpledrm`'s `381x817mm` do not shrink the OSK height to 50 px (`omnipha/rudder#17`).
+- `src/pos-logind-session.c`: pass `GWeakRef` to all async `GDBusProxy`/`GetSession` callbacks, ignore `G_IO_ERROR_CANCELLED`, and connect `g-properties-changed` with `g_signal_connect_object()` so rapid output off/on disposal of `PosInputSurface`/`PosLogindSession` cannot write into or dereference a freed `PosLogindSession` (`omnipha/rudder#23`).
 
 ## Following upstream
 

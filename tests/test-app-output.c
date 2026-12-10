@@ -5,6 +5,7 @@
  */
 
 #include "pos-app.c"
+#include "pos-logind-session.h"
 
 #include "contrib/layersurface.h"
 
@@ -100,6 +101,21 @@ test_output_handles_null (void)
 }
 
 
+static void
+test_logind_session_rapid_dispose (void)
+{
+  for (int i = 0; i < 30; i++) {
+    PosLogindSession *session = pos_logind_session_new ();
+
+    g_assert_nonnull (session);
+    g_object_unref (session);
+  }
+
+  for (int i = 0; i < 100 || g_main_context_pending (NULL); i++)
+    g_main_context_iteration (NULL, FALSE);
+}
+
+
 int
 main (int argc, char *argv[])
 {
@@ -120,6 +136,8 @@ main (int argc, char *argv[])
                    test_app_zero_outputs_disposes_input_surface);
   g_test_add_func ("/pos/output/null-wl-output",
                    test_output_handles_null);
+  g_test_add_func ("/pos/logind-session/rapid-dispose",
+                   test_logind_session_rapid_dispose);
 
   ret = g_test_run ();
 
