@@ -1,3 +1,11 @@
+rudder (0.59.0-1omnipha9) trixie; urgency=medium
+
+  * Track animation tick callback in PosInputSurface, widen animation
+    timeout to 600 ms, and assert single tick-callback replacement across
+    mid-animation visibility toggles (PR #25, commit 8dd3346).
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Fri, 11 Dec 2026 05:25:00 +0000
+
 rudder (0.59.0-1omnipha8) forky; urgency=medium
 
   * Complete OSK naming cleanup beyond kept ABI IDs (rudder GLog domains,
