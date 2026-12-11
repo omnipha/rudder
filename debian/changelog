@@ -1,3 +1,11 @@
+rudder (0.59.0-1omnipha10) trixie; urgency=medium
+
+  * Gate test-completer-presage on text2ngram presence in tests/meson.build
+    and skip test_completer_varnam with g_test_skip when the Malayalam VST
+    scheme data is absent on the host.
+
+ -- Omnipha Contributors <dev@omnipha.invalid>  Fri, 11 Dec 2026 05:42:00 +0000
+
 rudder (0.59.0-1omnipha9) trixie; urgency=medium
 
   * Track animation tick callback in PosInputSurface, widen animation
