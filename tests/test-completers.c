@@ -10,6 +10,7 @@
 
 #include "pos-test-completer.h"
 
+#include "pos-completer.h"
 #include "pos-completer-pipe.h"
 #ifdef POS_HAVE_FZF
 # include "pos-completer-fzf.h"
@@ -59,7 +60,22 @@ static void
 test_completer_varnam (void)
 {
 #ifdef POS_HAVE_VARNAM
-  test_simple_completer (varnam, NULL, "Malayalam");
+  g_autoptr (GError) err = NULL;
+  PosCompleter *completer;
+
+  completer = pos_completer_varnam_new (&err);
+  if (!completer &&
+      g_error_matches (err, POS_COMPLETER_ERROR, POS_COMPLETER_ERROR_ENGINE_INIT) &&
+      err->message &&
+      (strstr (err->message, "VST") != NULL ||
+       strstr (err->message, "Couldn't find") != NULL ||
+       strstr (err->message, "scheme") != NULL)) {
+    g_test_skip (err->message);
+    return;
+  }
+  g_assert_no_error (err);
+  pos_completer_assert_initial_state (completer, NULL, "Malayalam");
+  g_assert_finalize_object (completer);
 #else
   g_test_skip ("Varnam completer not available");
 #endif

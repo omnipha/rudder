@@ -38,7 +38,8 @@ foreach name : tests
   test('@0@'.format(name), test, depends: compile_schemas, env: test_env)
 endforeach
 
-if presage_dep.found()
+text2ngram = find_program('text2ngram', required: false)
+if presage_dep.found() and text2ngram.found()
   # Create a dummy db for testing
   presage_test_db = custom_target(
     'presage-test-db',
