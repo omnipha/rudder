@@ -53,11 +53,23 @@ test_input_surface_visibility_and_guards (void)
   pos_input_surface_set_visible (surface, FALSE);
   g_assert_false (pos_input_surface_get_visible (surface));
   g_assert_cmpuint (surface->animation.id, ==, 0);
+  g_assert_cmpuint (surface->animation.tick_id, ==, 0);
 
-  /* Setting visible=TRUE must map immediately rather than stalling 400 ms */
+  /* Setting visible=TRUE must map immediately and track a single tick callback */
   pos_input_surface_set_visible (surface, TRUE);
   g_assert_true (pos_input_surface_get_visible (surface));
   g_assert_true (gtk_widget_get_visible (GTK_WIDGET (surface)));
+  g_assert_cmpuint (surface->animation.id, !=, 0);
+  g_assert_cmpuint (surface->animation.tick_id, !=, 0);
+
+  /* Toggling visibility mid-animation must replace, not leak, tick callbacks */
+  {
+    guint first_tick_id = surface->animation.tick_id;
+
+    pos_input_surface_set_visible (surface, FALSE);
+    g_assert_cmpuint (surface->animation.tick_id, !=, 0);
+    g_assert_cmpuint (surface->animation.tick_id, !=, first_tick_id);
+  }
 
   /* Null layer_surface resize must be a safe no-op */
   phosh_layer_surface_set_size (PHOSH_LAYER_SURFACE (surface), 360, 200);

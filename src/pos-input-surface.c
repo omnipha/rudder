@@ -93,7 +93,10 @@ typedef struct {
   double   progress;
   gint64   last_frame;
   guint    id;
+  guint    tick_id;
 } PosInputSurfaceAnimation;
+
+#define POS_INPUT_SURFACE_ANIMATION_TIMEOUT_MS 600
 
 /**
  * PosInputSurface:
@@ -1123,6 +1126,16 @@ pos_input_surface_move (PosInputSurface *self)
 }
 
 
+static void
+clear_animation_tick (PosInputSurface *self)
+{
+  if (self->animation.tick_id) {
+    gtk_widget_remove_tick_callback (GTK_WIDGET (self), self->animation.tick_id);
+    self->animation.tick_id = 0;
+  }
+}
+
+
 static gboolean
 animate_cb (GtkWidget     *widget,
             GdkFrameClock *frame_clock,
@@ -1151,6 +1164,7 @@ animate_cb (GtkWidget     *widget,
     if (!self->animation.show)
       select_layout_by_im_purpose (self);
 
+    self->animation.tick_id = 0;
     g_clear_handle_id (&self->animation.id, g_source_remove);
     return G_SOURCE_REMOVE;
   }
@@ -1651,6 +1665,8 @@ pos_input_surface_destroy (GtkWidget *widget)
 {
   PosInputSurface *self = POS_INPUT_SURFACE (widget);
 
+  clear_animation_tick (self);
+  g_clear_handle_id (&self->animation.id, g_source_remove);
   g_clear_object (&self->action_map);
   /* Clear array early since this also destroys the osks in the deck */
   g_clear_pointer (&self->osks, g_ptr_array_unref);
@@ -2485,6 +2501,7 @@ on_animation_timeout (gpointer data)
   PosInputSurface *self = POS_INPUT_SURFACE (data);
 
   self->animation.id = 0;
+  clear_animation_tick (self);
 
   if (self->animation.progress >= 1.0) {
     g_warning ("Animation finished but timer present");
@@ -2509,6 +2526,7 @@ pos_input_surface_set_visible (PosInputSurface *self, gboolean visible)
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_SURFACE_VISIBLE]);
 
   if (!visible && !gtk_widget_get_visible (GTK_WIDGET (self))) {
+    clear_animation_tick (self);
     g_clear_handle_id (&self->animation.id, g_source_remove);
     self->animation.show = FALSE;
     self->animation.progress = 1.0;
@@ -2534,9 +2552,15 @@ pos_input_surface_set_visible (PosInputSurface *self, gboolean visible)
   self->animation.progress =
     reverse_ease_out_cubic (1.0 - hdy_ease_out_cubic (self->animation.progress));
 
+  clear_animation_tick (self);
   g_clear_handle_id (&self->animation.id, g_source_remove);
-  self->animation.id = g_timeout_add_once (400, on_animation_timeout, self);
-  gtk_widget_add_tick_callback (GTK_WIDGET (self), animate_cb, NULL, NULL);
+  self->animation.id = g_timeout_add_once (POS_INPUT_SURFACE_ANIMATION_TIMEOUT_MS,
+                                           on_animation_timeout,
+                                           self);
+  self->animation.tick_id = gtk_widget_add_tick_callback (GTK_WIDGET (self),
+                                                          animate_cb,
+                                                          NULL,
+                                                          NULL);
 
   if (visible && !gtk_widget_get_visible (GTK_WIDGET (self)))
     pos_input_surface_move (self);
