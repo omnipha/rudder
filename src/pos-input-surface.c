@@ -96,6 +96,7 @@ typedef struct {
   guint    tick_id;
 } PosInputSurfaceAnimation;
 
+#define POS_INPUT_SURFACE_ANIMATION_START_TIMEOUT_MS 1500
 #define POS_INPUT_SURFACE_ANIMATION_TIMEOUT_MS 600
 
 /**
@@ -1136,6 +1137,19 @@ clear_animation_tick (PosInputSurface *self)
 }
 
 
+static void
+on_animation_timeout (gpointer data);
+
+static void
+arm_animation_timeout (PosInputSurface *self, guint timeout_ms)
+{
+  g_clear_handle_id (&self->animation.id, g_source_remove);
+  self->animation.id = g_timeout_add_once (timeout_ms,
+                                           on_animation_timeout,
+                                           self);
+}
+
+
 static gboolean
 animate_cb (GtkWidget     *widget,
             GdkFrameClock *frame_clock,
@@ -1146,8 +1160,11 @@ animate_cb (GtkWidget     *widget,
   gboolean finished = FALSE;
 
   time_us = gdk_frame_clock_get_frame_time (frame_clock) - self->animation.last_frame;
-  if (self->animation.last_frame < 0)
+  if (self->animation.last_frame < 0) {
     time_us = 0;
+    /* Wait for the first frame tick before starting the short animation deadline */
+    arm_animation_timeout (self, POS_INPUT_SURFACE_ANIMATION_TIMEOUT_MS);
+  }
 
   /* 16666 / 0.6666 ≈ 250 ms */
   self->animation.progress += 0.06666 * time_us / 16666.00;
@@ -2553,10 +2570,7 @@ pos_input_surface_set_visible (PosInputSurface *self, gboolean visible)
     reverse_ease_out_cubic (1.0 - hdy_ease_out_cubic (self->animation.progress));
 
   clear_animation_tick (self);
-  g_clear_handle_id (&self->animation.id, g_source_remove);
-  self->animation.id = g_timeout_add_once (POS_INPUT_SURFACE_ANIMATION_TIMEOUT_MS,
-                                           on_animation_timeout,
-                                           self);
+  arm_animation_timeout (self, POS_INPUT_SURFACE_ANIMATION_START_TIMEOUT_MS);
   self->animation.tick_id = gtk_widget_add_tick_callback (GTK_WIDGET (self),
                                                           animate_cb,
                                                           NULL,
