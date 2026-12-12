@@ -62,9 +62,14 @@ test_input_surface_visibility_and_guards (void)
   g_assert_cmpuint (surface->animation.id, !=, 0);
   g_assert_cmpuint (surface->animation.tick_id, !=, 0);
 
-  /* Toggling visibility mid-animation must replace, not leak, tick callbacks */
+  /* Toggling visibility mid-animation must replace, not leak, tick and timeout sources */
   {
     guint first_tick_id = surface->animation.tick_id;
+    guint first_timer_id = surface->animation.id;
+
+    arm_animation_timeout (surface, POS_INPUT_SURFACE_ANIMATION_TIMEOUT_MS);
+    g_assert_cmpuint (surface->animation.id, !=, 0);
+    g_assert_cmpuint (surface->animation.id, !=, first_timer_id);
 
     pos_input_surface_set_visible (surface, FALSE);
     g_assert_cmpuint (surface->animation.tick_id, !=, 0);
