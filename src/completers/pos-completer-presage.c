@@ -305,9 +305,22 @@ pos_completer_presage_set_language (PosCompleter *completer,
 
     if (g_file_test (dbpath, G_FILE_TEST_EXISTS) == FALSE &&
         g_strcmp0 (self->dict_dir, PRESAGE_DICT_DIR) == 0) {
-      g_free (dbpath);
-      dbpath = g_build_path (G_DIR_SEPARATOR_S,
-                             "/usr/share/phosh/osk/presage", dbfile, NULL);
+      const char * const fallback_dirs[] = {
+        "/usr/share/phosh/osk/presage",
+        "/usr/share/presage",
+      };
+
+      for (size_t i = 0; i < G_N_ELEMENTS (fallback_dirs); i++) {
+        g_autofree char *candidate = g_build_path (G_DIR_SEPARATOR_S,
+                                                 fallback_dirs[i],
+                                                 dbfile,
+                                                 NULL);
+        if (g_file_test (candidate, G_FILE_TEST_EXISTS)) {
+          g_free (dbpath);
+          dbpath = g_steal_pointer (&candidate);
+          break;
+        }
+      }
     }
 
     if (g_file_test (dbpath, G_FILE_TEST_EXISTS) == FALSE) {

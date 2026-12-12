@@ -39,12 +39,38 @@ test_completer_presage_object (void)
 }
 
 
+static void
+test_completer_presage_system_db (void)
+{
+  PosCompleter *presage;
+  g_autoptr (GError) err = NULL;
+  g_auto (GStrv) completions = NULL;
+
+  if (!g_file_test ("/usr/share/presage/database_en.db", G_FILE_TEST_EXISTS)) {
+    g_test_skip ("No system /usr/share/presage/database_en.db installed");
+    return;
+  }
+
+  presage = pos_completer_presage_new (&err);
+  g_assert_no_error (err);
+  pos_completer_assert_initial_state (presage, "presage", NULL);
+
+  pos_completer_feed_symbol (presage, "t");
+  pos_completer_feed_symbol (presage, "h");
+  completions = pos_completer_get_completions (presage);
+  g_assert_cmpint (g_strv_length (completions), >, 0);
+
+  g_assert_finalize_object (presage);
+}
+
+
 int
 main (int argc, char *argv[])
 {
   gtk_test_init (&argc, &argv, NULL);
 
   g_test_add_func ("/pos/completer/presage/object", test_completer_presage_object);
+  g_test_add_func ("/pos/completer/presage/system-db", test_completer_presage_system_db);
 
   return g_test_run ();
 }
