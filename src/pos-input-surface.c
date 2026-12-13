@@ -181,11 +181,13 @@ struct _PosInputSurface {
   gboolean                    layout_overriden;
   /* Keymap handling */
   guint                       keymap_delayed_id;
+  GPtrArray                  *vk_batches;
   guint                       delayed_init_id;
 };
 
 
 static void pos_input_surface_submit_symbol (PosInputSurface *self, const char *symbol);
+static void set_keymap (PosInputSurface *self);
 static void select_layout_by_im_purpose (PosInputSurface *self);
 
 static void pos_input_surface_action_group_iface_init (GActionGroupInterface *iface);
@@ -593,11 +595,40 @@ on_osk_key_symbol (PosInputSurface *self, const char *symbol)
 
 
 static void
+pos_vk_batch_free (gpointer data)
+{
+  GPtrArray *batch = data;
+
+  if (!batch)
+    return;
+
+  /* batch[0] = unique_syms (GPtrArray*), batch[1] = typed_syms (GPtrArray*) */
+  g_ptr_array_unref (g_ptr_array_index (batch, 0));
+  g_ptr_array_unref (g_ptr_array_index (batch, 1));
+  g_ptr_array_unref (batch);
+}
+
+
+static void
+cancel_pending_vk_batches (PosInputSurface *self)
+{
+  g_clear_handle_id (&self->keymap_delayed_id, g_source_remove);
+  if (self->vk_batches)
+    g_ptr_array_set_size (self->vk_batches, 0);
+}
+
+
+static void
 pos_input_surface_submit_symbol (PosInputSurface *self, const char *symbol)
 {
   gboolean handled, is_bs;
 
   g_debug ("Key: '%s' symbol", symbol);
+
+  if (self->keymap_delayed_id) {
+    cancel_pending_vk_batches (self);
+    set_keymap (self);
+  }
 
   is_bs = pos_input_surface_set_backspace_pressed (self, symbol);
 
@@ -664,12 +695,31 @@ set_keymap (PosInputSurface *self)
 }
 
 
+#define POS_KEYMAP_RESTORE_DELAY_MS 200
+
+static void set_keymap_delayed (PosInputSurface *self);
+static gboolean flush_vk_overlay_batch (PosInputSurface *self,
+                                        GPtrArray       *unique_syms,
+                                        GPtrArray       *typed_syms);
+
 static void
 on_keymap_delayed (gpointer user_data)
 {
   PosInputSurface *self = user_data;
 
   self->keymap_delayed_id = 0;
+
+  if (self->vk_batches && self->vk_batches->len > 0) {
+    GPtrArray *batch = g_ptr_array_index (self->vk_batches, 0);
+    GPtrArray *unique_syms = g_ptr_array_index (batch, 0);
+    GPtrArray *typed_syms = g_ptr_array_index (batch, 1);
+
+    flush_vk_overlay_batch (self, unique_syms, typed_syms);
+    g_ptr_array_remove_index (self->vk_batches, 0);
+    set_keymap_delayed (self);
+    return;
+  }
+
   set_keymap (self);
 }
 
@@ -678,11 +728,13 @@ static void
 set_keymap_delayed (PosInputSurface *self)
 {
   /*
-   * Add a slight delay before switching back the keymap. Otherwise an
-   * X11 client might apply the symbol sent to the popup to the new
-   * keymap.
+   * Add a delay before switching back the keymap so Xwayland can finish
+   * compiling the temporary overlay keymap and translating queued keys.
    */
-  self->keymap_delayed_id = g_timeout_add_once (25, on_keymap_delayed, self);
+  g_clear_handle_id (&self->keymap_delayed_id, g_source_remove);
+  self->keymap_delayed_id = g_timeout_add_once (POS_KEYMAP_RESTORE_DELAY_MS,
+                                                on_keymap_delayed,
+                                                self);
 }
 
 
@@ -719,6 +771,143 @@ on_osk_popover_hidden (PosInputSurface *self)
 }
 
 
+#define POS_VK_OVERLAY_MAX_SYMBOLS 128
+
+static gboolean
+flush_vk_overlay_batch (PosInputSurface *self,
+                        GPtrArray       *unique_syms,
+                        GPtrArray       *typed_syms)
+{
+  if (typed_syms->len == 0)
+    return FALSE;
+
+  g_ptr_array_add (unique_syms, NULL);
+  pos_vk_driver_set_overlay_keymap (self->keyboard_driver,
+                                    (const char * const *)unique_syms->pdata);
+
+  for (guint i = 0; i < typed_syms->len; i++) {
+    const char *symbol = g_ptr_array_index (typed_syms, i);
+
+    pos_vk_driver_key_down (self->keyboard_driver, symbol, POS_KEYCODE_MODIFIER_NONE);
+    pos_vk_driver_key_up (self->keyboard_driver, symbol);
+  }
+
+  return TRUE;
+}
+
+
+static void
+queue_vk_overlay_batch (PosInputSurface *self,
+                        GPtrArray       *unique_syms,
+                        GPtrArray       *typed_syms)
+{
+  GPtrArray *batch;
+
+  if (!self->vk_batches)
+    self->vk_batches = g_ptr_array_new_with_free_func (pos_vk_batch_free);
+
+  batch = g_ptr_array_new ();
+  g_ptr_array_add (batch, g_ptr_array_ref (unique_syms));
+  g_ptr_array_add (batch, g_ptr_array_ref (typed_syms));
+  g_ptr_array_add (self->vk_batches, batch);
+}
+
+
+static void
+send_string_via_vk (PosInputSurface *self, const char *str)
+{
+  g_autofree gunichar *items = NULL;
+  g_autoptr (GHashTable) seen = NULL;
+  g_autoptr (GPtrArray) unique_syms = NULL;
+  g_autoptr (GPtrArray) typed_syms = NULL;
+  gboolean first_flushed = FALSE;
+
+  if (!g_utf8_validate (str, -1, NULL)) {
+    g_warning ("Refusing to send invalid UTF-8 string via vk-driver");
+    return;
+  }
+
+  /* If a previous vk batch sequence is still queued, start fresh */
+  cancel_pending_vk_batches (self);
+
+  /* Split UTF-8 into UCS-4 codepoints and type via temporary overlay keymaps */
+  items = g_utf8_to_ucs4_fast (str, -1, NULL);
+  seen = g_hash_table_new (g_str_hash, g_str_equal);
+  unique_syms = g_ptr_array_new_with_free_func (g_free);
+  typed_syms = g_ptr_array_new_with_free_func (g_free);
+
+  for (int i = 0; items[i]; i++) {
+    gunichar ch = items[i];
+    g_autofree char *symbol = NULL;
+
+    if (ch == '\r') {
+      if (items[i + 1] == '\n')
+        continue;
+      symbol = g_strdup ("KEY_ENTER");
+    } else if (ch == '\n') {
+      symbol = g_strdup ("KEY_ENTER");
+    } else if (ch == '\t') {
+      symbol = g_strdup ("KEY_TAB");
+    } else if ((ch >= 0x20 && ch <= 0x7E) || (ch >= 0xA0 && ch <= 0x10FFFF)) {
+      char buf[7] = { 0 };
+
+      g_unichar_to_utf8 (ch, buf);
+      symbol = g_strdup (buf);
+    } else {
+      continue;
+    }
+
+    if (!g_hash_table_contains (seen, symbol)) {
+      char *owned_sym;
+
+      if (unique_syms->len >= POS_VK_OVERLAY_MAX_SYMBOLS) {
+        if (!first_flushed)
+          first_flushed = flush_vk_overlay_batch (self, unique_syms, typed_syms);
+        else
+          queue_vk_overlay_batch (self, unique_syms, typed_syms);
+
+        g_hash_table_remove_all (seen);
+        g_ptr_array_unref (unique_syms);
+        g_ptr_array_unref (typed_syms);
+        unique_syms = g_ptr_array_new_with_free_func (g_free);
+        typed_syms = g_ptr_array_new_with_free_func (g_free);
+      }
+
+      owned_sym = g_strdup (symbol);
+      g_ptr_array_add (unique_syms, owned_sym);
+      g_hash_table_add (seen, owned_sym);
+    }
+
+    g_ptr_array_add (typed_syms, g_steal_pointer (&symbol));
+  }
+
+  if (typed_syms->len > 0) {
+    if (!first_flushed)
+      first_flushed = flush_vk_overlay_batch (self, unique_syms, typed_syms);
+    else
+      queue_vk_overlay_batch (self, unique_syms, typed_syms);
+  }
+
+  if (first_flushed)
+    set_keymap_delayed (self);
+}
+
+
+static void
+submit_text (PosInputSurface *self, const char *text)
+{
+  if (gm_str_is_null_or_empty (text))
+    return;
+
+  if (pos_input_method_get_active (self->input_method)) {
+    pos_input_surface_submit_current_preedit (self);
+    pos_input_method_send_string (self->input_method, text, TRUE);
+  } else {
+    send_string_via_vk (self, text);
+  }
+}
+
+
 static void
 clipboard_paste_activated (GSimpleAction *action,
                            GVariant      *parameter,
@@ -728,16 +917,7 @@ clipboard_paste_activated (GSimpleAction *action,
   const char *text;
 
   text = pos_clipboard_manager_get_text (self->clipboard_manager);
-  if (gm_str_is_null_or_empty (text))
-    return;
-
-  if (pos_input_method_get_active (self->input_method)) {
-    pos_input_surface_submit_current_preedit (self);
-    pos_input_method_send_string (self->input_method, text, TRUE);
-  } else {
-    /* TODO */
-    g_warning_once ("Pasting via vk-driver not yet supported");
-  }
+  submit_text (self, text);
 
   /* Close popover in case we pasted from there */
   gtk_popover_popdown (self->menu_popup);
@@ -757,37 +937,6 @@ settings_activated (GSimpleAction *action, GVariant *parameter, gpointer data)
 
 /* Emoji picker */
 
-static void
-send_emoji_via_vk (PosInputSurface *self, const char *emoji)
-{
-  g_autoptr (GPtrArray) syms_array = g_ptr_array_new_with_free_func (g_free);
-  g_autofree gunichar *items = NULL;
-
-  /* To send an emoji via the vk driver we split it into unicode symbols… */
-  items = g_utf8_to_ucs4_fast (emoji, -1, NULL);
-  for (int i = 0; items[i]; i++) {
-    char *symbol = g_new0 (char, 7);
-
-    g_unichar_to_utf8 (items[i], symbol);
-    /* TODO: Can use g_strv_builder_take with glib 2.80 */
-    g_ptr_array_add (syms_array, symbol);
-  }
-  g_ptr_array_add (syms_array, NULL);
-
-  /* …add a keymap that contains the emoji, combining characters and emoji modifiers */
-  pos_vk_driver_set_overlay_keymap (self->keyboard_driver, (const char * const*)syms_array->pdata);
-
-  /* … and type each of these symbols one by one */
-  for (int i = 0; syms_array->pdata[i]; i++) {
-    const char *symbol = syms_array->pdata[i];
-
-    pos_vk_driver_key_down (self->keyboard_driver, symbol, POS_KEYCODE_MODIFIER_NONE);
-    pos_vk_driver_key_up (self->keyboard_driver, symbol);
-  }
-
-  set_keymap_delayed (self);
-}
-
 
 static void
 on_emoji_picked (PosInputSurface *self, const char *emoji, PosEmojiPicker *emoji_picker)
@@ -795,12 +944,7 @@ on_emoji_picked (PosInputSurface *self, const char *emoji, PosEmojiPicker *emoji
   g_assert (POS_IS_INPUT_SURFACE (self));
   g_assert (POS_IS_EMOJI_PICKER (emoji_picker));
 
-  if (pos_input_method_get_active (self->input_method)) {
-    pos_input_surface_submit_current_preedit (self);
-    pos_input_method_send_string (self->input_method, emoji, TRUE);
-  } else {
-    send_emoji_via_vk (self, emoji);
-  }
+  submit_text (self, emoji);
 
   pos_input_surface_trigger_feedback (self, KEY_PRESS_EVENT);
 }
@@ -1703,6 +1847,7 @@ pos_input_surface_finalize (GObject *object)
   g_clear_handle_id (&self->animation.id, g_source_remove);
   g_clear_handle_id (&self->bs_repeat_id, g_source_remove);
   g_clear_handle_id (&self->keymap_delayed_id, g_source_remove);
+  g_clear_pointer (&self->vk_batches, g_ptr_array_unref);
   g_clear_handle_id (&self->delayed_init_id, g_source_remove);
 
   g_clear_object (&self->speech_input);

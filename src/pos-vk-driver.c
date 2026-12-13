@@ -338,13 +338,13 @@ get_next_valid_keycode (int keycode)
 }
 
 typedef struct _PosKeysym {
-  char *key;
-  char *keysym;
+  const char *key;
+  const char *keysym;
 } PosKeysym;
 
 
 static const char *
-get_keysym (char *key, PosKeysym keysyms[])
+get_keysym (const char *key, const PosKeysym keysyms[])
 {
   if (keysyms == NULL)
     return NULL;
@@ -359,7 +359,7 @@ get_keysym (char *key, PosKeysym keysyms[])
 
 
 static char *
-pos_vk_driver_build_keymap (PosVkDriver *self, PosKeysym extra_keysms[])
+pos_vk_driver_build_keymap (PosVkDriver *self, const PosKeysym extra_keysms[])
 {
   char *keymap_str;
   GHashTableIter iter;
@@ -746,6 +746,11 @@ pos_vk_driver_set_keymap_symbols (PosVkDriver *self, const char *layout_id, cons
 void
 pos_vk_driver_set_overlay_keymap (PosVkDriver *self, const char *const *symbols)
 {
+  static const PosKeysym overlay_extra_keysyms[] = {
+    { "KEY_ENTER", "Return" },
+    { "KEY_TAB", "Tab" },
+    { NULL, NULL }
+  };
   g_autofree char *keymap_str = NULL;
   int keycode = KEY_1;
 
@@ -755,16 +760,25 @@ pos_vk_driver_set_overlay_keymap (PosVkDriver *self, const char *const *symbols)
   g_clear_pointer (&self->keycodes, g_hash_table_destroy);
   self->keycodes = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_free);
 
-  for (int n = 0; symbols[n]; n++, keycode++) {
-    PosKeycode *pos_keycode = g_new0 (PosKeycode, 1);
+  for (int n = 0; symbols[n]; n++) {
     const char *symbol = symbols[n];
+    PosKeycode *pos_keycode;
+
+    if (g_hash_table_contains (self->keycodes, symbol))
+      continue;
 
     keycode = get_next_valid_keycode (keycode);
+    if (keycode + 8 > 255) {
+      g_warning ("Overlay keymap capacity exceeded, ignoring remaining symbols");
+      break;
+    }
 
+    pos_keycode = g_new0 (PosKeycode, 1);
     pos_keycode->keycode = keycode;
     g_hash_table_insert (self->keycodes, g_strdup (symbol), pos_keycode);
+    keycode++;
   }
-  keymap_str = pos_vk_driver_build_keymap (self, NULL);
+  keymap_str = pos_vk_driver_build_keymap (self, overlay_extra_keysyms);
 
   g_clear_pointer (&self->layout_id, g_free);
   pos_virtual_keyboard_set_keymap (self->virtual_keyboard, keymap_str);
