@@ -4,7 +4,7 @@ The Omnipha on-screen keyboard for deck: touch typing, emoji layout, word comple
 
 Part of [Omnipha](https://github.com/omnipha): kernels and userspace for current phones, running Debian. rudder is an independent fork of [stevia](https://gitlab.gnome.org/World/Phosh/stevia) (v0.59.0) and is developed here from now on. It is not affiliated with or endorsed by the upstream project.
 
-rudder is part of a three-repo set: [deck](https://github.com/omnipha/deck) (shell), [keel](https://github.com/omnipha/keel) (compositor), rudder (on-screen keyboard).
+rudder is part of a three-repo set: [deck](https://github.com/omnipha/deck) (shell), [keel](https://github.com/omnipha/keel) (compositor), rudder (on-screen keyboard). The shared mobile Chromium setup for this stack lives in [deck (`contrib/console-ui/`)](https://github.com/omnipha/deck/tree/main/contrib/console-ui).
 
 ## Status
 
