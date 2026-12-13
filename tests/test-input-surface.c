@@ -84,6 +84,67 @@ test_input_surface_visibility_and_guards (void)
 }
 
 
+static void
+test_input_surface_vk_paste (void)
+{
+  g_autoptr (PosInputMethod) im = NULL;
+  g_autoptr (PosVirtualKeyboard) vk = NULL;
+  g_autoptr (PosVkDriver) vk_driver = NULL;
+  g_autoptr (PosCompleterManager) completer_manager = NULL;
+  g_autoptr (PosClipboardManager) clipboard_manager = NULL;
+  g_autoptr (GString) long_text = g_string_new (NULL);
+  PosInputSurface *surface;
+
+  im = g_object_new (POS_TYPE_INPUT_METHOD, NULL);
+  vk = g_object_new (POS_TYPE_VIRTUAL_KEYBOARD, NULL);
+  vk_driver = pos_vk_driver_new (vk);
+  completer_manager = pos_completer_manager_new ();
+  clipboard_manager = pos_clipboard_manager_new (NULL, NULL);
+
+  surface = g_object_new (POS_TYPE_INPUT_SURFACE,
+                          "min-height", POS_INPUT_SURFACE_DEFAULT_HEIGHT,
+                          "height", POS_INPUT_SURFACE_DEFAULT_HEIGHT,
+                          "input-method", im,
+                          "keyboard-driver", vk_driver,
+                          "completer-manager", completer_manager,
+                          "clipboard-manager", clipboard_manager,
+                          NULL);
+  g_assert_nonnull (surface);
+  g_assert_false (pos_input_method_get_active (surface->input_method));
+
+  /* Empty clipboard action must be a safe no-op */
+  g_action_group_activate_action (G_ACTION_GROUP (surface->action_map), "clipboard-paste", NULL);
+  g_assert_cmpuint (surface->keymap_delayed_id, ==, 0);
+
+  /* Unsupported control characters only must not arm keymap restore */
+  send_string_via_vk (surface, "\x01\x7f");
+  g_assert_cmpuint (surface->keymap_delayed_id, ==, 0);
+
+  /* Repeated ASCII, newlines, tabs, and multi-byte UTF-8 / emoji */
+  send_string_via_vk (surface, "Hello, hello!\r\nLine\t2 😀👍");
+  g_assert_cmpuint (surface->keymap_delayed_id, !=, 0);
+
+  /* More than POS_VK_OVERLAY_MAX_SYMBOLS distinct codepoints must queue a second batch */
+  for (gunichar ch = 0x0100; ch < 0x0100 + POS_VK_OVERLAY_MAX_SYMBOLS + 40; ch++)
+    g_string_append_unichar (long_text, ch);
+  send_string_via_vk (surface, long_text->str);
+  g_assert_cmpuint (surface->keymap_delayed_id, !=, 0);
+  g_assert_nonnull (surface->vk_batches);
+  g_assert_cmpuint (surface->vk_batches->len, ==, 1);
+
+  /* Draining queued batch via on_keymap_delayed must re-arm restore timer */
+  on_keymap_delayed (surface);
+  g_assert_cmpuint (surface->vk_batches->len, ==, 0);
+  g_assert_cmpuint (surface->keymap_delayed_id, !=, 0);
+
+  /* Direct text submission helper in vk-driver mode must succeed without warnings */
+  submit_text (surface, "VK\npaste\ttest");
+  g_assert_cmpuint (surface->keymap_delayed_id, !=, 0);
+
+  gtk_widget_destroy (GTK_WIDGET (surface));
+}
+
+
 int
 main (int argc, char *argv[])
 {
@@ -96,6 +157,7 @@ main (int argc, char *argv[])
   g_test_add_func ("/pos/osk-input-surface/build-layout-name", test_build_layout_name);
   g_test_add_func ("/pos/osk-input-surface/visibility-and-guards",
                    test_input_surface_visibility_and_guards);
+  g_test_add_func ("/pos/osk-input-surface/vk-paste", test_input_surface_vk_paste);
 
   ret = g_test_run ();
 
