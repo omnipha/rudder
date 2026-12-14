@@ -1371,6 +1371,11 @@ pos_input_surface_set_completer (PosInputSurface *self, PosCompleter *completer)
                                                          G_BINDING_SYNC_CREATE);
   } else {
     g_debug ("Removing completer");
+    g_object_set (self->completion_bar,
+                  "mode-symbol", NULL,
+                  "mode-menu", NULL,
+                  "mode-actions", NULL,
+                  NULL);
   }
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_COMPLETER]);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_COMPLETER_ACTIVE]);

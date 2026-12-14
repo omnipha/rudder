@@ -12,6 +12,8 @@
 
 #include "pos-config.h"
 
+#include <gmobile.h>
+
 #include "pos-completion-bar.h"
 #include "pos-completions-box.h"
 
@@ -63,11 +65,21 @@ G_DEFINE_TYPE (PosCompletionBar, pos_completion_bar, GTK_TYPE_BOX)
 
 
 static void
+update_mode_button_visibility (PosCompletionBar *self)
+{
+  gboolean visible = !gm_str_is_null_or_empty (self->mode_symbol) || self->mode_menu != NULL;
+
+  gtk_widget_set_visible (GTK_WIDGET (self->mode_button), visible);
+}
+
+
+static void
 set_mode_symbol (PosCompletionBar *self, const char *mode_symbol)
 {
   if (!g_set_str (&self->mode_symbol, mode_symbol))
     return;
 
+  update_mode_button_visibility (self);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_MODE_SYMBOL]);
 }
 
@@ -79,6 +91,7 @@ set_mode_menu (PosCompletionBar *self, GMenuModel *mode_menu)
     return;
 
   gtk_popover_bind_model (self->mode_popover, self->mode_menu, "completion-bar");
+  update_mode_button_visibility (self);
 
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_MODE_MENU]);
 }
@@ -216,6 +229,7 @@ pos_completion_bar_finalize (GObject *object)
 {
   PosCompletionBar *self = POS_COMPLETION_BAR (object);
 
+  g_clear_object (&self->mode_actions);
   g_clear_object (&self->mode_popover);
   g_clear_object (&self->mode_menu);
   g_clear_pointer (&self->mode_symbol, g_free);
@@ -302,6 +316,7 @@ static void
 pos_completion_bar_init (PosCompletionBar *self)
 {
   gtk_widget_init_template (GTK_WIDGET (self));
+  update_mode_button_visibility (self);
 
   self->mode_button_long_press = gtk_gesture_long_press_new (GTK_WIDGET (self->mode_button));
   g_signal_connect (self->mode_button_long_press,
