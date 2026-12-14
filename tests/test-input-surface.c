@@ -145,6 +145,74 @@ test_input_surface_vk_paste (void)
 }
 
 
+static void
+test_completion_bar_mode_button_visibility (void)
+{
+  g_autoptr (PosInputMethod) im = NULL;
+  g_autoptr (PosVirtualKeyboard) vk = NULL;
+  g_autoptr (PosVkDriver) vk_driver = NULL;
+  g_autoptr (PosCompleterManager) completer_manager = NULL;
+  g_autoptr (PosClipboardManager) clipboard_manager = NULL;
+  g_autoptr (GMenu) menu = NULL;
+  g_autoptr (GList) children = NULL;
+  PosInputSurface *surface;
+  PosCompletionBar *bar;
+  GtkWidget *mode_button;
+
+  im = g_object_new (POS_TYPE_INPUT_METHOD, NULL);
+  vk = g_object_new (POS_TYPE_VIRTUAL_KEYBOARD, NULL);
+  vk_driver = pos_vk_driver_new (vk);
+  completer_manager = pos_completer_manager_new ();
+  clipboard_manager = pos_clipboard_manager_new (NULL, NULL);
+
+  surface = g_object_new (POS_TYPE_INPUT_SURFACE,
+                          "min-height", POS_INPUT_SURFACE_DEFAULT_HEIGHT,
+                          "height", POS_INPUT_SURFACE_DEFAULT_HEIGHT,
+                          "input-method", im,
+                          "keyboard-driver", vk_driver,
+                          "completer-manager", completer_manager,
+                          "clipboard-manager", clipboard_manager,
+                          NULL);
+  g_assert_nonnull (surface);
+
+  bar = POS_COMPLETION_BAR (surface->completion_bar);
+  children = gtk_container_get_children (GTK_CONTAINER (bar));
+  mode_button = GTK_WIDGET (g_list_last (children)->data);
+  g_assert_true (GTK_IS_BUTTON (mode_button));
+  g_assert_false (gtk_widget_get_visible (mode_button));
+
+  g_object_set (bar, "mode-symbol", "", NULL);
+  g_assert_false (gtk_widget_get_visible (mode_button));
+
+  g_object_set (bar, "mode-symbol", "あ", NULL);
+  g_assert_true (gtk_widget_get_visible (mode_button));
+
+  g_object_set (bar, "mode-symbol", NULL, NULL);
+  g_assert_false (gtk_widget_get_visible (mode_button));
+
+  menu = g_menu_new ();
+  g_object_set (bar, "mode-menu", menu, NULL);
+  g_assert_true (gtk_widget_get_visible (mode_button));
+
+  g_object_set (bar, "mode-menu", NULL, NULL);
+  g_assert_false (gtk_widget_get_visible (mode_button));
+
+  {
+    PosCompleter *completer = pos_completer_manager_get_default_completer (completer_manager);
+
+    if (completer) {
+      pos_input_surface_set_completer (surface, completer);
+      g_object_set (bar, "mode-symbol", "あ", NULL);
+      g_assert_true (gtk_widget_get_visible (mode_button));
+      pos_input_surface_set_completer (surface, NULL);
+      g_assert_false (gtk_widget_get_visible (mode_button));
+    }
+  }
+
+  gtk_widget_destroy (GTK_WIDGET (surface));
+}
+
+
 int
 main (int argc, char *argv[])
 {
@@ -158,6 +226,8 @@ main (int argc, char *argv[])
   g_test_add_func ("/pos/osk-input-surface/visibility-and-guards",
                    test_input_surface_visibility_and_guards);
   g_test_add_func ("/pos/osk-input-surface/vk-paste", test_input_surface_vk_paste);
+  g_test_add_func ("/pos/osk-input-surface/completion-bar-mode-button",
+                   test_completion_bar_mode_button_visibility);
 
   ret = g_test_run ();
 

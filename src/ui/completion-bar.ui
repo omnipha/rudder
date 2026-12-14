@@ -46,7 +46,7 @@
     </child>
     <child>
       <object class="GtkButton" id="mode_button">
-        <property name="visible">1</property>
+        <property name="visible">0</property>
         <property name="margin-start">6</property>
         <property name="margin-end">6</property>
         <signal name="clicked" handler="on_mode_button_clicked" object="PosCompletionBar" swapped="yes"/>
