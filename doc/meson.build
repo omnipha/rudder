@@ -3,7 +3,11 @@ if get_option('gtk_doc')
   toml_data = configuration_data()
   toml_data.set('VERSION', meson.project_version())
 
-  pos_toml = configure_file(input: 'rudder.toml.in', output: 'rudder.toml', configuration: toml_data)
+  pos_toml = configure_file(
+    input: 'rudder.toml.in',
+    output: 'rudder.toml',
+    configuration: toml_data,
+  )
 
   markdown_files = ['testing-layouts.md']
 
