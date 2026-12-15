@@ -24,11 +24,7 @@ libpos_deps = [
 ]
 
 if have_speech_input
-  libpos_deps += [
-    gst_dep,
-    gst_app_dep,
-    libsoup_dep,
-  ]
+  libpos_deps += [gst_dep, gst_app_dep, libsoup_dep]
 endif
 
 pos_resources = gnome.compile_resources(
@@ -39,9 +35,9 @@ pos_resources = gnome.compile_resources(
 )
 
 libpos_sources = files(
-  'pos-app.c',
   'pos-activation-filter.c',
   'pos-activation-filter.h',
+  'pos-app.c',
   'pos-char-popup.c',
   'pos-char-popup.h',
   'pos-clipboard-manager.c',
