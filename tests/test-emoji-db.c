@@ -17,7 +17,7 @@ test_emoji_db_match (void)
   g_auto (GStrv) found = NULL;
   PosEmojiDb *emoji_db = pos_emoji_db_get_default ();
 
-  found = pos_emoji_db_match_by_name (emoji_db, "nonexistent_emoji_query", 3);
+  found = pos_emoji_db_match_by_name (emoji_db, "smil", 3);
   g_assert_cmpstrv (found,
                     ((const char *const[]) {
                       "\360\237\230\204\357\270\217",
